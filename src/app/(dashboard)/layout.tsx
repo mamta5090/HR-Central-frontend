@@ -170,7 +170,7 @@ export default function DashboardLayout({
                   active={isActive("/")}
                 />
 
-                <SidebarItem
+                {/* <SidebarItem
                   icon={<Users size={17} />}
                   label="Employees"
                   href="/employees"
@@ -185,7 +185,7 @@ export default function DashboardLayout({
                 <SidebarItem
                   icon={<WalletCards size={17} />}
                   label="Payroll"
-                />
+                /> */}
 
                 <SidebarItem
                   icon={<WalletCards size={17} />}
@@ -203,7 +203,7 @@ export default function DashboardLayout({
                 Other
               </p>
 
-              <nav className="space-y-1">
+              {/* <nav className="space-y-1">
                 <SidebarItem
                   icon={<Bell size={17} />}
                   label="Notifications"
@@ -219,7 +219,7 @@ export default function DashboardLayout({
                   icon={<Settings size={17} />}
                   label="Settings"
                 />
-              </nav>
+              </nav> */}
             </div>
 
             {/* SPACER */}

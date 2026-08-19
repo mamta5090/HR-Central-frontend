@@ -5,58 +5,60 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useDispatch } from "react-redux";
-import { loginUser } from "../../../src/redux/userSlice";
-import axios from "axios";
-//import { register } from "module";
+import { api } from "@/lib/axios";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
-  const dispatch = useDispatch();
-  
-const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, "Email is required")
-    .email("Invalid email address"),
 
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters"),
-});
+  const router = useRouter()
+  const loginSchema = z.object({
+    email: z
+      .string()
+      .min(1, "Email is required")
+      .email("Invalid email address"),
 
-type LoginForm = z.infer<typeof loginSchema>;
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters"),
+  });
 
-const {
-  register,
-  handleSubmit,
-  formState: { errors, isSubmitting },
-} = useForm<LoginForm>({
-  resolver: zodResolver(loginSchema),
-});
+  type LoginForm = z.infer<typeof loginSchema>;
 
-const onSubmit = async (data: SignupForm) => {
-  try {
-    const response = await axios.post(
-      "http://localhost:5000/api/auth/login",
-      {
-        email: data.email,
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const onSubmit = async (data: LoginForm) => {
+    try {
+      const response = await api.post("/auth/login", {
+        email: data.email.trim().toLowerCase(),
         password: data.password,
-      },
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
+      });
 
-    console.log("Registration successful:", response.data);
+      console.log("Login successful:", response.data);
 
-  } catch (error) {
-    console.error("Registration error:", error);
-  }
-};
+      const { token, user } = response.data;
+
+      // Store authentication data
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      router.replace("/");
+    } catch (error: any) {
+      console.error("Login error:", error);
+
+      const message =
+        error?.response?.data?.message || "Login failed";
+
+      console.error(message);
+    }
+  };
 
   return (
     <main className="min-h-screen bg-white text-black">
@@ -407,23 +409,22 @@ const onSubmit = async (data: SignupForm) => {
                       Email address
                     </label>
 
-                  <input
-  id="email"
-  type="email"
-  placeholder="you@company.com"
-  {...register("email")}
-  className={`w-full h-11 px-4 rounded-xl border bg-gray-50 outline-none text-sm transition ${
-    errors.email
-      ? "border-red-400"
-      : "border-gray-200 focus:bg-white focus:border-[#0BA5F5] focus:ring-4 focus:ring-[#0BA5F5]/10"
-  }`}
-/>
+                    <input
+                      id="email"
+                      type="email"
+                      placeholder="you@company.com"
+                      {...register("email")}
+                      className={`w-full h-11 px-4 rounded-xl border bg-gray-50 outline-none text-sm transition ${errors.email
+                        ? "border-red-400"
+                        : "border-gray-200 focus:bg-white focus:border-[#0BA5F5] focus:ring-4 focus:ring-[#0BA5F5]/10"
+                        }`}
+                    />
 
-{errors.email && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.email.message}
-  </p>
-)}
+                    {errors.email && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.email.message}
+                      </p>
+                    )}
 
                   </div>
 
@@ -462,17 +463,17 @@ const onSubmit = async (data: SignupForm) => {
                         id="password"
                         type={showPassword ? "text" : "password"}
                         placeholder="Enter your password"
-                      className={`w-full h-11 px-4 rounded-xl border bg-gray-50 outline-none text-sm transition ${
-    errors.email
-      ? "border-red-400"
-      : "border-gray-200 focus:bg-white focus:border-[#0BA5F5] focus:ring-4 focus:ring-[#0BA5F5]/10"
-  }`}
+                        {...register("password")}
+                        className={`w-full h-11 px-4 rounded-xl border bg-gray-50 outline-none text-sm transition ${errors.password
+                          ? "border-red-400"
+                          : "border-gray-200 focus:bg-white focus:border-[#0BA5F5] focus:ring-4 focus:ring-[#0BA5F5]/10"
+                          }`}
                       />
-                      {errors.email && (
-  <p className="text-red-500 text-xs mt-1">
-    {errors.email.message}
-  </p>
-)}
+                      {errors.password && (
+                        <p className="text-red-500 text-xs mt-1">
+                          {errors.password.message}
+                        </p>
+                      )}
 
                       <button
                         type="button"
@@ -498,35 +499,18 @@ const onSubmit = async (data: SignupForm) => {
                   </div>
 
 
-                  {/* REMEMBER */}
 
-                  <div className="flex items-center gap-2">
-
-                    <input
-                      id="remember"
-                      type="checkbox"
-                      className="w-4 h-4 accent-[#0BA5F5]"
-                    />
-
-                    <label
-                      htmlFor="remember"
-                      className="text-xs text-gray-500"
-                    >
-                      Remember me
-                    </label>
-
-                  </div>
 
 
                   {/* SIGN IN */}
 
-                <button
-    type="submit"
-    disabled={isSubmitting}
-    className="w-full h-11 rounded-full bg-[#0BA5F5] text-white text-sm font-semibold hover:bg-[#078fd4] transition disabled:opacity-60"
-  >
-    {isSubmitting ? "SIGNING IN..." : "SIGN IN"}
-  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full h-11 rounded-full bg-[#0BA5F5] text-white text-sm font-semibold hover:bg-[#078fd4] transition disabled:opacity-60"
+                  >
+                    {isSubmitting ? "SIGNING IN..." : "SIGN IN"}
+                  </button>
 
                 </form>
 
@@ -553,7 +537,7 @@ const onSubmit = async (data: SignupForm) => {
                   Don't have an account?{" "}
 
                   <Link
-                    href="/register"
+                    href="/signup"
                     className="
                       font-semibold
                       text-[#0BA5F5]

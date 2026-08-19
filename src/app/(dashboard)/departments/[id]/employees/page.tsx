@@ -9,7 +9,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import axios from "axios";
-
+import {api} from '../../../../../lib/axios'
 type Employee = {
   id: string;
   name: string;
@@ -38,13 +38,13 @@ export default function DepartmentEmployeesPage() {
         setLoading(true);
 
         // Fetch department info
-        const deptResponse = await axios.get(
-          `http://localhost:5000/api/departments/${departmentId}`
-        );
+       const deptResponse = await api.get(
+  `/departments/get-department/${departmentId}`
+);
 
         let deptData = deptResponse.data;
-        if (deptData.data) {
-          deptData = deptData.data;
+        if (deptData.department) {
+          deptData = deptData.department;
         }
 
         setDepartment({
@@ -55,8 +55,8 @@ export default function DepartmentEmployeesPage() {
 
         // Fetch employees for this department
         try {
-          const empResponse = await axios.get(
-            `http://localhost:5000/api/departments/${departmentId}/employees`
+          const empResponse = await api.get(
+            `/departments/${departmentId}/employees`
           );
 
           let empData = empResponse.data;

@@ -2,23 +2,33 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios  from "axios";
+import { api } from "@/lib/axios";
 
+/* =========================================================
+   VALIDATION SCHEMA
+========================================================= */
 
 const SignupSchema = z
   .object({
     name: z
       .string()
+      .trim()
       .min(2, "Name must be at least 2 characters")
       .max(50, "Name must not exceed 50 characters"),
 
     email: z
       .string()
+      .trim()
       .min(1, "Email is required")
       .email("Please enter a valid email address"),
+
+    role: z.enum(["HR", "MANAGER", "EMPLOYEE"], {
+      message: "Please select your role",
+    }),
 
     password: z
       .string()
@@ -40,29 +50,56 @@ const SignupSchema = z
       .string()
       .min(1, "Please confirm your password"),
 
-    terms: z.boolean().refine((value) => value === true, {
-      message: "You must accept the terms and conditions",
-    }),
+    terms: z
+      .boolean()
+      .refine(
+        (value) => value === true,
+        "You must accept the terms and conditions"
+      ),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+  .refine(
+    (data) => data.password === data.confirmPassword,
+    {
+      message: "Passwords do not match",
+      path: ["confirmPassword"],
+    }
+  );
 
 type SignupForm = z.infer<typeof SignupSchema>;
 
+/* =========================================================
+   PAGE
+========================================================= */
 
 export default function SignupPage() {
-  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+
+  const [showPassword, setShowPassword] =
+    useState(false);
+
   const [showConfirmPassword, setShowConfirmPassword] =
     useState(false);
+
+  const [serverError, setServerError] =
+    useState("");
+
+  const [successMessage, setSuccessMessage] =
+    useState("");
+
+  /* =========================================================
+     FORM
+  ========================================================= */
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: {
+      errors,
+      isSubmitting,
+    },
   } = useForm<SignupForm>({
     resolver: zodResolver(SignupSchema),
+
     defaultValues: {
       name: "",
       email: "",
@@ -72,39 +109,82 @@ export default function SignupPage() {
     },
   });
 
+  /* =========================================================
+     SUBMIT
+  ========================================================= */
 
+  const onSubmit = async (data: SignupForm) => {
+    setServerError("");
+    setSuccessMessage("");
 
-const onSubmit = async (data: SignupForm) => {
-  try {
-    const response = await axios.post(
-      "http://localhost:5000/api/auth/register",
-      {
-        name: data.name,
-        email: data.email,
+    try {
+      const payload = {
+        name: data.name.trim(),
+        email: data.email.trim().toLowerCase(),
         password: data.password,
-      },
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
+        role: data.role,
+      };
+
+      console.log("Signup payload:", payload);
+
+      const response = await api.post(
+        "/auth/register",
+        payload
+      );
+
+      console.log(
+        "Registration successful:",
+        response.data
+      );
+
+      setSuccessMessage(
+        "Account created successfully. Redirecting to login..."
+      );
+
+      /*
+       * Do not store token here if your requirement is:
+       * Signup -> Login -> Login gets token
+       */
+
+      setTimeout(() => {
+        router.push("/login");
+      }, 1000);
+
+    } catch (error: any) {
+      console.error(
+        "Registration error:",
+        error
+      );
+
+      if (error.response) {
+        setServerError(
+          error.response.data?.message ||
+            "Registration failed."
+        );
+      } else if (error.request) {
+        setServerError(
+          "Unable to connect to server. Please make sure the backend is running."
+        );
+      } else {
+        setServerError(
+          "Something went wrong. Please try again."
+        );
       }
-    );
+    }
+  };
 
-    console.log("Registration successful:", response.data);
-
-  } catch (error) {
-    console.error("Registration error:", error);
-  }
-};
+  /* =========================================================
+     UI
+  ========================================================= */
 
   return (
     <main className="min-h-screen bg-white text-black">
 
+      {/* HEADER */}
+
       <header className="px-6 md:px-8 py-3">
 
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-
-          {/* Logo */}
 
           <Link
             href="/"
@@ -135,7 +215,22 @@ const onSubmit = async (data: SignupForm) => {
 
           <Link
             href="/"
-            className="hidden sm:flex items-center gap-1 border border-black rounded-full px-4 py-2 text-xs font-medium hover:bg-black hover:text-white transition"
+            className="
+              hidden
+              sm:flex
+              items-center
+              gap-1
+              border
+              border-black
+              rounded-full
+              px-4
+              py-2
+              text-xs
+              font-medium
+              hover:bg-black
+              hover:text-white
+              transition
+            "
           >
             ← Back to website
           </Link>
@@ -144,16 +239,16 @@ const onSubmit = async (data: SignupForm) => {
 
       </header>
 
+      {/* CONTENT */}
+
       <section className="px-4 md:px-8 py-2">
 
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-5xl mx-auto">
 
           <div
             className="
               grid
               lg:grid-cols-2
-              min-h-[calc(100vh-90px)]
-              max-h-[680px]
               rounded-[26px]
               overflow-hidden
               border
@@ -162,18 +257,25 @@ const onSubmit = async (data: SignupForm) => {
             "
           >
 
+            {/* =================================================
+                LEFT SIDE
+            ================================================= */}
+
             <div
               className="
                 relative
                 bg-[#0BA5F5]
-                p-6 md:p-9
+                p-6
+                md:p-9
                 flex
                 flex-col
                 justify-between
                 overflow-hidden
+                min-h-[600px]
               "
             >
 
+              {/* Decorations */}
 
               <div
                 className="
@@ -214,7 +316,6 @@ const onSubmit = async (data: SignupForm) => {
                 "
               />
 
-
               <div className="relative z-10">
 
                 {/* Badge */}
@@ -243,7 +344,6 @@ const onSubmit = async (data: SignupForm) => {
 
                 </div>
 
-
                 {/* Heading */}
 
                 <h2
@@ -251,7 +351,6 @@ const onSubmit = async (data: SignupForm) => {
                     text-white
                     text-3xl
                     md:text-4xl
-                    xl:text-5xl
                     font-bold
                     leading-[1.05]
                     tracking-tight
@@ -274,9 +373,6 @@ const onSubmit = async (data: SignupForm) => {
 
                 </h2>
 
-
-                {/* Description */}
-
                 <p className="text-white/80 text-sm leading-relaxed mt-4 max-w-md">
 
                   Create your HRM account and bring your
@@ -284,7 +380,6 @@ const onSubmit = async (data: SignupForm) => {
                   together in one simple platform.
 
                 </p>
-
 
                 {/* Features */}
 
@@ -302,8 +397,7 @@ const onSubmit = async (data: SignupForm) => {
 
               </div>
 
-
-              {/* LEFT BOTTOM */}
+              {/* Bottom */}
 
               <div className="relative z-10 mt-6">
 
@@ -335,11 +429,15 @@ const onSubmit = async (data: SignupForm) => {
 
             </div>
 
+            {/* =================================================
+                RIGHT SIDE
+            ================================================= */}
 
             <div
               className="
                 bg-white
-                p-6 md:p-9
+                p-6
+                md:p-9
                 flex
                 items-center
                 justify-center
@@ -348,7 +446,7 @@ const onSubmit = async (data: SignupForm) => {
 
               <div className="w-full max-w-md">
 
-                {/* SIGNUP HEADING */}
+                {/* Heading */}
 
                 <div className="mb-4">
 
@@ -383,7 +481,6 @@ const onSubmit = async (data: SignupForm) => {
 
                   </div>
 
-
                   <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
                     Create account
                   </h1>
@@ -394,12 +491,38 @@ const onSubmit = async (data: SignupForm) => {
 
                 </div>
 
+                {/* SERVER ERROR */}
+
+                {serverError && (
+                  <div className="mb-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3">
+
+                    <p className="text-red-600 text-xs">
+                      {serverError}
+                    </p>
+
+                  </div>
+                )}
+
+                {/* SUCCESS */}
+
+                {successMessage && (
+                  <div className="mb-4 rounded-xl bg-green-50 border border-green-200 px-4 py-3">
+
+                    <p className="text-green-600 text-xs">
+                      {successMessage}
+                    </p>
+
+                  </div>
+                )}
+
+                {/* FORM */}
+
                 <form
                   onSubmit={handleSubmit(onSubmit)}
-                  className="space-y-3.5"
+                  className="space-y-3"
                 >
 
-                  {/* FULL NAME */}
+                  {/* NAME */}
 
                   <div>
 
@@ -441,7 +564,6 @@ const onSubmit = async (data: SignupForm) => {
 
                   </div>
 
-
                   {/* EMAIL */}
 
                   <div>
@@ -467,11 +589,10 @@ const onSubmit = async (data: SignupForm) => {
                         bg-gray-50
                         outline-none
                         text-sm
-                        transition
                         ${
                           errors.email
                             ? "border-red-400"
-                            : "border-gray-200 focus:bg-white focus:border-[#0BA5F5] focus:ring-4 focus:ring-[#0BA5F5]/10"
+                            : "border-gray-200 focus:bg-white focus:border-[#0BA5F5]"
                         }
                       `}
                     />
@@ -483,7 +604,6 @@ const onSubmit = async (data: SignupForm) => {
                     )}
 
                   </div>
-
 
                   {/* PASSWORD */}
 
@@ -517,11 +637,10 @@ const onSubmit = async (data: SignupForm) => {
                           bg-gray-50
                           outline-none
                           text-sm
-                          transition
                           ${
                             errors.password
                               ? "border-red-400"
-                              : "border-gray-200 focus:bg-white focus:border-[#0BA5F5] focus:ring-4 focus:ring-[#0BA5F5]/10"
+                              : "border-gray-200 focus:bg-white focus:border-[#0BA5F5]"
                           }
                         `}
                       />
@@ -559,7 +678,6 @@ const onSubmit = async (data: SignupForm) => {
 
                   </div>
 
-
                   {/* CONFIRM PASSWORD */}
 
                   <div>
@@ -592,11 +710,10 @@ const onSubmit = async (data: SignupForm) => {
                           bg-gray-50
                           outline-none
                           text-sm
-                          transition
                           ${
                             errors.confirmPassword
                               ? "border-red-400"
-                              : "border-gray-200 focus:bg-white focus:border-[#0BA5F5] focus:ring-4 focus:ring-[#0BA5F5]/10"
+                              : "border-gray-200 focus:bg-white focus:border-[#0BA5F5]"
                           }
                         `}
                       />
@@ -634,39 +751,81 @@ const onSubmit = async (data: SignupForm) => {
 
                   </div>
 
+                  {/* ROLE */}
+
+                  <div>
+
+                    <label
+                      htmlFor="role"
+                      className="block text-sm font-semibold mb-1.5"
+                    >
+                      Choose role
+                    </label>
+
+                    <select
+                      id="role"
+                      {...register("role")}
+                      defaultValue=""
+                      className={`
+                        w-full
+                        h-10
+                        px-4
+                        rounded-xl
+                        border
+                        bg-gray-50
+                        outline-none
+                        text-sm
+                        ${
+                          errors.role
+                            ? "border-red-400"
+                            : "border-gray-200 focus:bg-white focus:border-[#0BA5F5]"
+                        }
+                      `}
+                    >
+
+                      <option value="" disabled>
+                        Select your role
+                      </option>
+
+                      <option value="HR">
+                        HR
+                      </option>
+
+                      <option value="MANAGER">
+                        Manager
+                      </option>
+
+                      <option value="EMPLOYEE">
+                        Employee
+                      </option>
+
+                    </select>
+
+                    {errors.role && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.role.message}
+                      </p>
+                    )}
+
+                  </div>
 
                   {/* TERMS */}
 
                   <div>
 
-                    <div className="flex items-start gap-2 pt-1">
+                    <label className="flex items-start gap-2 cursor-pointer">
 
                       <input
-                        id="terms"
                         type="checkbox"
                         {...register("terms")}
-                        className="w-4 h-4 mt-0.5 accent-[#0BA5F5]"
+                        className="mt-0.5 accent-[#0BA5F5]"
                       />
 
-                      <label
-                        htmlFor="terms"
-                        className="text-[11px] text-gray-500 leading-relaxed"
-                      >
-                        I agree to the{" "}
+                      <span className="text-xs text-gray-500">
+                        I agree to the terms and conditions.
+                      </span>
 
-                        <span className="text-[#0BA5F5] font-semibold">
-                          Terms of Service
-                        </span>
-
-                        {" "}and{" "}
-
-                        <span className="text-[#0BA5F5] font-semibold">
-                          Privacy Policy
-                        </span>
-
-                      </label>
-
-                    </div>
+                    </label>
 
                     {errors.terms && (
                       <p className="text-red-500 text-xs mt-1">
@@ -676,8 +835,7 @@ const onSubmit = async (data: SignupForm) => {
 
                   </div>
 
-
-                  {/* SIGN UP BUTTON */}
+                  {/* SUBMIT */}
 
                   <button
                     type="submit"
@@ -701,13 +859,14 @@ const onSubmit = async (data: SignupForm) => {
                       disabled:cursor-not-allowed
                     "
                   >
+
                     {isSubmitting
                       ? "CREATING ACCOUNT..."
                       : "CREATE ACCOUNT"}
+
                   </button>
 
                 </form>
-
 
                 {/* LOGIN */}
 
@@ -723,7 +882,6 @@ const onSubmit = async (data: SignupForm) => {
                   </Link>
 
                 </p>
-
 
                 {/* SECURITY */}
 
@@ -767,12 +925,15 @@ const onSubmit = async (data: SignupForm) => {
   );
 }
 
-
 /* =========================================================
-   FEATURE COMPONENT
+   FEATURE
 ========================================================= */
 
-function Feature({ text }: { text: string }) {
+function Feature({
+  text,
+}: {
+  text: string;
+}) {
   return (
     <div className="flex items-center gap-3">
 

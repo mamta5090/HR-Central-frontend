@@ -110,7 +110,7 @@ export default function DashboardLayout({
 
   return (
     <main className="min-h-screen bg-[#f3f4f6] text-[#171717]">
-      <div className="flex min-h-[calc(100vh-24px)] max-w-[1523px] overflow-hidden border border-gray-200 bg-white shadow-[0_18px_50px_rgba(0,0,0,0.08)]">
+      <div className="flex min-h-[calc(100vh-24px)] w-full overflow-hidden border border-gray-200 bg-white shadow-[0_18px_50px_rgba(0,0,0,0.08)]">
         {/* MOBILE OVERLAY */}
 
         {sidebarOpen && (

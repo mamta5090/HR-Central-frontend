@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useDispatch } from "react-redux";
+import { loginUser } from "../../../src/redux/userSlice";
 import axios from "axios";
 //import { register } from "module";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
+  const dispatch = useDispatch();
+  
 const loginSchema = z.object({
   email: z
     .string()

@@ -654,7 +654,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLogin } from "../../hooks/auth/useLogin";
 import type { LoginPayload } from "@/types/auth";
@@ -664,8 +664,11 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loginId,setLoginId]=useState("")
+  const [loginId, setLoginId] = useState("");
   const [role, setRole] = useState<"ADMIN" | "EMPLOYEE">("ADMIN");
+
+  const [successMessage, setSuccessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const loginMutation = useLogin();
 
@@ -674,21 +677,68 @@ export default function LoginPage() {
   ) => {
     e.preventDefault();
 
+    // Clear old messages
+    setSuccessMessage("");
+    setErrorMessage("");
+
+    // Basic validation
+    if (!email.trim()) {
+      setErrorMessage("Email is required.");
+      return;
+    }
+
+    if (!password) {
+      setErrorMessage("Password is required.");
+      return;
+    }
+
+    if (!loginId.trim()) {
+      setErrorMessage("Login ID is required.");
+      return;
+    }
+
     const payload: LoginPayload = {
       email: email.trim().toLowerCase(),
       password,
     };
 
+    console.log("Login payload:", payload);
+
     loginMutation.mutate(payload, {
       onSuccess: (data) => {
-        console.log("USER:", data.user);
+        console.log("Login successful:", data);
 
-        // Backend se actual role aa raha hai
-        if (data.user.role === "ADMIN") {
-          router.push("/admin/dashboard");
-        } else if (data.user.role === "EMPLOYEE") {
-          router.push("/employee/dashboard");
-        }
+        // Save authentication
+        localStorage.setItem("token", data.token);
+        localStorage.setItem(
+          "user",
+          JSON.stringify(data.user)
+        );
+
+        // Success message
+        setSuccessMessage(
+          `Login successful! Welcome ${data.user.name}.`
+        );
+
+        // Redirect
+        setTimeout(() => {
+          router.push("/dashboard");
+          router.refresh();
+        }, 1000);
+      },
+
+      onError: (error: any) => {
+        console.error(
+          "Login error:",
+          error?.response?.data || error
+        );
+
+        const message =
+          error?.response?.data?.message ||
+          error?.message ||
+          "Login failed. Please check your credentials.";
+
+        setErrorMessage(message);
       },
     });
   };
@@ -699,6 +749,7 @@ export default function LoginPage() {
         onSubmit={handleSubmit}
         className="w-full max-w-md space-y-5 rounded-xl bg-white p-8 shadow-md"
       >
+        {/* Header */}
         <div className="text-center">
           <h1 className="text-3xl font-bold text-gray-900">
             HRM Login
@@ -733,26 +784,24 @@ export default function LoginPage() {
           </select>
         </div>
 
-
-   <div>
+        {/* Login ID */}
+        <div>
           <label
-            htmlFor="email"
+            htmlFor="loginId"
             className="mb-1 block text-sm font-medium text-gray-700"
           >
             Login ID
           </label>
 
           <input
-            id="id"
+            id="loginId"
             type="text"
-            value={id}
+            value={loginId}
             onChange={(e) => setLoginId(e.target.value)}
-            placeholder="Enter email"
-            required
+            placeholder="Enter Login ID"
             className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
           />
         </div>
-
 
         {/* Email */}
         <div>
@@ -769,7 +818,6 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter email"
-            required
             className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
           />
         </div>
@@ -789,29 +837,38 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter password"
-            required
             className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
           />
         </div>
 
-        {/* Error */}
-        {loginMutation.isError && (
-          <p className="rounded-md bg-red-50 p-3 text-sm text-red-600">
-            {(
-              loginMutation.error as any
-            )?.response?.data?.message ||
-              "Login failed. Please check your email and password."}
-          </p>
+        {/* Success Message */}
+        {successMessage && (
+          <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+            <span className="font-bold">✓</span>
+
+            <span>{successMessage}</span>
+          </div>
+        )}
+
+        {/* Error Message */}
+        {errorMessage && !successMessage && (
+          <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+            <span className="font-bold">!</span>
+
+            <span>{errorMessage}</span>
+          </div>
         )}
 
         {/* Login Button */}
         <button
           type="submit"
-          disabled={loginMutation.isPending}
+          disabled={loginMutation.isPending || !!successMessage}
           className="w-full rounded-md bg-black p-3 font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loginMutation.isPending
             ? "Logging in..."
+            : successMessage
+            ? "Redirecting..."
             : "Login"}
         </button>
       </form>

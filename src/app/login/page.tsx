@@ -705,27 +705,30 @@ export default function LoginPage() {
     console.log("Login payload:", payload);
 
     loginMutation.mutate(payload, {
-      onSuccess: (data) => {
-        console.log("Login successful:", data);
+  onSuccess: (data) => {
+  console.log("LOGIN RESPONSE:", data);
+  console.log("USER ROLE:", data.user.role);
 
-        // Save authentication
-        localStorage.setItem("token", data.token);
-        localStorage.setItem(
-          "user",
-          JSON.stringify(data.user)
-        );
+  localStorage.setItem("token", data.token);
+  localStorage.setItem(
+    "user",
+    JSON.stringify(data.user)
+  );
 
-        // Success message
-        setSuccessMessage(
-          `Login successful! Welcome ${data.user.name}.`
-        );
+  setSuccessMessage(
+    `Login successful! Welcome ${data.user.name}.`
+  );
 
-        // Redirect
-        setTimeout(() => {
-          router.push("/dashboard");
-          router.refresh();
-        }, 1000);
-      },
+  setTimeout(() => {
+    if (data.user.role === "ADMIN") {
+      console.log("Redirecting ADMIN...");
+      router.push("/department");
+    } else if (data.user.role === "EMPLOYEE") {
+      console.log("Redirecting EMPLOYEE...");
+      router.push("/");
+    }
+  }, 1000);
+},
 
       onError: (error: any) => {
         console.error(

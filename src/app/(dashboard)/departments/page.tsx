@@ -91,13 +91,6 @@ export default function DepartmentsPage() {
             name:
               department.name?.trim() ||
               "Unnamed Department",
-
-            /*
-              Use employeeCount/employees if backend sends it.
-              Otherwise show 0.
-
-              DO NOT use hardcoded employee counts.
-            */
             employees:
               typeof department.employeeCount === "number"
                 ? department.employeeCount

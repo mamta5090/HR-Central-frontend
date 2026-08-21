@@ -193,6 +193,20 @@ export default function DashboardLayout({
                   href="/departments"
                   active={isActive("/departments")}
                 />
+
+                 <SidebarItem
+                  icon={<WalletCards size={17} />}
+                  label="Add Employee"
+                  href="/employees/add"
+                  active={isActive("/employees/add")}
+                />
+
+                <SidebarItem
+                  icon={<WalletCards size={17} />}
+                  label="Designation"
+                  href="/designations"
+                  active={isActive("/designations")}
+                />
               </nav>
             </div>
 

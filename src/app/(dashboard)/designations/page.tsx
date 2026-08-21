@@ -33,9 +33,6 @@ type FormData = {
 };
 
 export default function DesignationsPage() {
-  /* =====================================================
-     STATE
-  ===================================================== */
 
   const [search, setSearch] = useState("");
 
@@ -54,9 +51,7 @@ export default function DesignationsPage() {
 
   const [error, setError] = useState("");
 
-  /* =====================================================
-     GET DESIGNATIONS
-  ===================================================== */
+
 
   const {
     data: designations = [],
@@ -64,9 +59,7 @@ export default function DesignationsPage() {
     isError,
   } = useDesignations();
 
-  /* =====================================================
-     GET DEPARTMENTS
-  ===================================================== */
+
 
   const {
     data: departments = [],
@@ -74,30 +67,21 @@ export default function DesignationsPage() {
     isError: departmentsError,
   } = useDepartments();
 
-  /* =====================================================
-     CREATE
-  ===================================================== */
+
 
   const createMutation =
     useCreateDesignation();
 
-  /* =====================================================
-     UPDATE
-  ===================================================== */
 
   const updateMutation =
     useUpdateDesignation();
 
-  /* =====================================================
-     DELETE
-  ===================================================== */
+
 
   const deleteMutation =
     useDeleteDesignation();
 
-  /* =====================================================
-     SEARCH
-  ===================================================== */
+
 
   const filteredDesignations =
     useMemo(() => {
@@ -127,9 +111,7 @@ export default function DesignationsPage() {
       );
     }, [designations, search]);
 
-  /* =====================================================
-     OPEN ADD MODAL
-  ===================================================== */
+
 
   const openAddModal = () => {
     setEditingDesignation(null);
@@ -145,9 +127,7 @@ export default function DesignationsPage() {
     setShowModal(true);
   };
 
-  /* =====================================================
-     OPEN EDIT MODAL
-  ===================================================== */
+
 
   const openEditModal = (
     designation: Designation
@@ -167,9 +147,7 @@ export default function DesignationsPage() {
     setShowModal(true);
   };
 
-  /* =====================================================
-     CLOSE MODAL
-  ===================================================== */
+
 
   const closeModal = () => {
     if (
@@ -192,15 +170,15 @@ export default function DesignationsPage() {
     setError("");
   };
 
-  /* =====================================================
-     INPUT CHANGE
-  ===================================================== */
+const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+const [selectedDesignation, setSelectedDesignation] =
+  useState<Designation | null>(null);
 
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement |
-        HTMLTextAreaElement |
-        HTMLSelectElement
+      HTMLTextAreaElement |
+      HTMLSelectElement
     >
   ) => {
     const { name, value } =
@@ -212,9 +190,7 @@ export default function DesignationsPage() {
     }));
   };
 
-  /* =====================================================
-     SUBMIT
-  ===================================================== */
+
 
   const handleSubmit = async (
     e: React.FormEvent<HTMLFormElement>
@@ -246,9 +222,7 @@ export default function DesignationsPage() {
     };
 
     try {
-      /* ===============================================
-         UPDATE
-      =============================================== */
+
 
       if (editingDesignation) {
         await updateMutation.mutateAsync({
@@ -257,19 +231,12 @@ export default function DesignationsPage() {
         });
       }
 
-      /* ===============================================
-         CREATE
-      =============================================== */
 
       else {
         await createMutation.mutateAsync(
           payload
         );
       }
-
-      /* ===============================================
-         RESET FORM
-      =============================================== */
 
       setFormData({
         name: "",
@@ -289,8 +256,8 @@ export default function DesignationsPage() {
 
       setError(
         error?.response?.data?.message ||
-          error?.message ||
-          "Failed to save designation."
+        error?.message ||
+        "Failed to save designation."
       );
     }
   };
@@ -302,14 +269,7 @@ export default function DesignationsPage() {
   const handleDelete = async (
     designation: Designation
   ) => {
-    const confirmed =
-      window.confirm(
-        `Are you sure you want to delete "${designation.name}"?`
-      );
-
-    if (!confirmed) {
-      return;
-    }
+ 
 
     try {
       await deleteMutation.mutateAsync(
@@ -323,8 +283,8 @@ export default function DesignationsPage() {
 
       window.alert(
         error?.response?.data?.message ||
-          error?.message ||
-          "Failed to delete designation."
+        error?.message ||
+        "Failed to delete designation."
       );
     }
   };
@@ -356,7 +316,7 @@ export default function DesignationsPage() {
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
 
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
 
         {/* =================================================
             HEADER
@@ -544,7 +504,7 @@ export default function DesignationsPage() {
                 {!isLoading &&
                   !isError &&
                   filteredDesignations.length ===
-                    0 && (
+                  0 && (
                     <tr>
 
                       <td
@@ -675,7 +635,18 @@ export default function DesignationsPage() {
                                   designation
                                 )
                               }
-                              className="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                              className="  flex
+    h-9
+    w-9
+    items-center
+    justify-center
+    rounded-lg
+    border
+    border-blue-100
+    text-blue-600
+    transition
+    hover:bg-blue-50
+  "
                               title="Edit"
                             >
 
@@ -697,7 +668,19 @@ export default function DesignationsPage() {
                               disabled={
                                 deleteMutation.isPending
                               }
-                              className="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              className=" flex
+            h-9
+            w-9
+            items-center
+            justify-center
+            rounded-lg
+            border
+            border-red-100
+            text-red-500
+            transition
+            hover:bg-red-50
+            disabled:cursor-not-allowed
+            disabled:opacity-50"
                               title="Delete"
                             >
 
@@ -728,6 +711,64 @@ export default function DesignationsPage() {
       {/* ===================================================
           MODAL
       =================================================== */}
+
+      {showDeleteConfirm && selectedDesignation && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl">
+      
+      <h2 className="text-lg font-semibold text-gray-900">
+        Delete Designation
+      </h2>
+
+      <p className="mt-2 text-sm text-gray-500">
+        Are you sure you want to delete{" "}
+        <span className="font-semibold text-gray-700">
+          "{selectedDesignation.name}"
+        </span>
+        ? This action cannot be undone.
+      </p>
+
+      {deleteMutation.isError && (
+        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+          Failed to delete designation.
+        </div>
+      )}
+
+      <div className="mt-6 flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setShowDeleteConfirm(false);
+            setSelectedDesignation(null);
+          }}
+          disabled={deleteMutation.isPending}
+          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (!selectedDesignation) return;
+
+            deleteMutation.mutate(selectedDesignation.id, {
+              onSuccess: () => {
+                setShowDeleteConfirm(false);
+                setSelectedDesignation(null);
+              },
+            });
+          }}
+          disabled={deleteMutation.isPending}
+          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {deleteMutation.isPending ? "Deleting..." : "Delete"}
+        </button>
+      </div>
+
+    </div>
+  </div>
+)}
 
       {showModal && (
 
@@ -856,8 +897,8 @@ export default function DesignationsPage() {
                         {departmentsLoading
                           ? "Loading departments..."
                           : departmentsError
-                          ? "Failed to load departments"
-                          : "Select department"}
+                            ? "Failed to load departments"
+                            : "Select department"}
                       </option>
 
                       {departments.map(
@@ -925,8 +966,8 @@ export default function DesignationsPage() {
                   {saving
                     ? "Saving..."
                     : editingDesignation
-                    ? "Update Designation"
-                    : "Add Designation"}
+                      ? "Update Designation"
+                      : "Add Designation"}
 
                 </button>
 

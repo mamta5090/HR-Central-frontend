@@ -137,12 +137,12 @@ export default function DashboardLayout({
             <div className="flex items-center justify-between px-2">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2563eb]">
-                  <span className="text-lg font-bold text-white">E</span>
+                  <span className="text-lg font-bold text-white">M</span>
                 </div>
 
                 <div>
                   <h1 className="text-[17px] font-bold tracking-tight">
-                    EasyTeam
+                    HRM
                   </h1>
                 </div>
               </div>

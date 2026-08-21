@@ -10,9 +10,13 @@ import type {
 export const getDepartments = async (): Promise<
   Department[]
 > => {
-  const response = await api.get("/departments");
+  const response = await api.get<{
+    success: boolean;
+    message?: string;
+    departments: Department[];
+  }>("/departments");
 
-  return response.data;
+  return response.data.departments || [];
 };
 
 

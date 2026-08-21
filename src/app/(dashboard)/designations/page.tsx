@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+
 import {
   Plus,
   Search,
@@ -12,83 +13,123 @@ import {
   Building2,
 } from "lucide-react";
 
-import { useDesignation } from "../../../hooks/useDepartments";
-import { useDepartment } from "../../../hooks/useDepartments";
+import {
+  useDesignations,
+  useCreateDesignation,
+  useUpdateDesignation,
+  useDeleteDesignation,
+} from "@/hooks/useDesignations";
 
-type Department = {
-  id: string;
-  name: string;
-};
+import { useDepartments } from "@/hooks/useDepartments";
 
-type Designation = {
-  id: string;
+import type {
+  Designation,
+} from "@/types/designation";
+
+type FormData = {
   name: string;
-  description?: string | null;
-  departmentId?: string | null;
-  department?: {
-    id: string;
-    name: string;
-  } | null;
-  employeeCount?: number;
+  description: string;
+  departmentId: string;
 };
 
 export default function DesignationsPage() {
+  /* =====================================================
+     STATE
+  ===================================================== */
+
   const [search, setSearch] = useState("");
-  const [showModal, setShowModal] = useState(false);
+
+  const [showModal, setShowModal] =
+    useState(false);
+
   const [editingDesignation, setEditingDesignation] =
     useState<Designation | null>(null);
 
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    departmentId: "",
-  });
+  const [formData, setFormData] =
+    useState<FormData>({
+      name: "",
+      description: "",
+      departmentId: "",
+    });
 
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // -----------------------------
-  // TANSTACK QUERY
-  // -----------------------------
+  /* =====================================================
+     GET DESIGNATIONS
+  ===================================================== */
 
   const {
     data: designations = [],
     isLoading,
     isError,
-  } = useDesignation();
+  } = useDesignations();
+
+  /* =====================================================
+     GET DEPARTMENTS
+  ===================================================== */
 
   const {
     data: departments = [],
     isLoading: departmentsLoading,
-  } = useDepartment();
+    isError: departmentsError,
+  } = useDepartments();
 
-  // -----------------------------
-  // SEARCH
-  // -----------------------------
+  /* =====================================================
+     CREATE
+  ===================================================== */
 
-  const filteredDesignations = useMemo(() => {
-    const value = search.toLowerCase().trim();
+  const createMutation =
+    useCreateDesignation();
 
-    if (!value) {
-      return designations;
-    }
+  /* =====================================================
+     UPDATE
+  ===================================================== */
 
-    return designations.filter((designation: Designation) => {
-      return (
-        designation.name.toLowerCase().includes(value) ||
-        designation.department?.name
-          ?.toLowerCase()
-          .includes(value) ||
-        designation.description
-          ?.toLowerCase()
-          .includes(value)
+  const updateMutation =
+    useUpdateDesignation();
+
+  /* =====================================================
+     DELETE
+  ===================================================== */
+
+  const deleteMutation =
+    useDeleteDesignation();
+
+  /* =====================================================
+     SEARCH
+  ===================================================== */
+
+  const filteredDesignations =
+    useMemo(() => {
+      const value =
+        search.toLowerCase().trim();
+
+      if (!value) {
+        return designations;
+      }
+
+      return designations.filter(
+        (designation) => {
+          return (
+            designation.name
+              .toLowerCase()
+              .includes(value) ||
+
+            designation.department?.name
+              ?.toLowerCase()
+              .includes(value) ||
+
+            designation.description
+              ?.toLowerCase()
+              .includes(value)
+          );
+        }
       );
-    });
-  }, [designations, search]);
+    }, [designations, search]);
 
-  // -----------------------------
-  // ADD
-  // -----------------------------
+  /* =====================================================
+     OPEN ADD MODAL
+  ===================================================== */
 
   const openAddModal = () => {
     setEditingDesignation(null);
@@ -100,58 +141,80 @@ export default function DesignationsPage() {
     });
 
     setError("");
+
     setShowModal(true);
   };
 
-  // -----------------------------
-  // EDIT
-  // -----------------------------
+  /* =====================================================
+     OPEN EDIT MODAL
+  ===================================================== */
 
-  const openEditModal = (designation: Designation) => {
+  const openEditModal = (
+    designation: Designation
+  ) => {
     setEditingDesignation(designation);
 
     setFormData({
       name: designation.name || "",
-      description: designation.description || "",
-      departmentId: designation.departmentId || "",
+      description:
+        designation.description || "",
+      departmentId:
+        designation.departmentId || "",
     });
 
     setError("");
+
     setShowModal(true);
   };
 
-  // -----------------------------
-  // CLOSE
-  // -----------------------------
+  /* =====================================================
+     CLOSE MODAL
+  ===================================================== */
 
   const closeModal = () => {
-    if (saving) return;
+    if (
+      createMutation.isPending ||
+      updateMutation.isPending
+    ) {
+      return;
+    }
 
     setShowModal(false);
+
     setEditingDesignation(null);
+
+    setFormData({
+      name: "",
+      description: "",
+      departmentId: "",
+    });
+
     setError("");
   };
 
-  // -----------------------------
-  // INPUT CHANGE
-  // -----------------------------
+  /* =====================================================
+     INPUT CHANGE
+  ===================================================== */
 
   const handleChange = (
     e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      HTMLInputElement |
+        HTMLTextAreaElement |
+        HTMLSelectElement
     >
   ) => {
-    const { name, value } = e.target;
+    const { name, value } =
+      e.target;
 
-    setFormData((prev) => ({
-      ...prev,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }));
   };
 
-  // -----------------------------
-  // SUBMIT
-  // -----------------------------
+  /* =====================================================
+     SUBMIT
+  ===================================================== */
 
   const handleSubmit = async (
     e: React.FormEvent<HTMLFormElement>
@@ -160,68 +223,147 @@ export default function DesignationsPage() {
 
     setError("");
 
-    if (!formData.name.trim()) {
-      setError("Designation name is required.");
+    const name =
+      formData.name.trim();
+
+    const description =
+      formData.description.trim();
+
+    if (!name) {
+      setError(
+        "Designation name is required."
+      );
+
       return;
     }
 
+    const payload = {
+      name,
+      description: description || undefined,
+      departmentId:
+        formData.departmentId ||
+        undefined,
+    };
+
     try {
-      setSaving(true);
+      /* ===============================================
+         UPDATE
+      =============================================== */
 
-      /*
-       * IMPORTANT:
-       * Create/update/delete API ka logic
-       * tumhare custom hook ke mutation mein hona chahiye.
-       *
-       * Yahan direct api.post/put nahi karna.
-       */
+      if (editingDesignation) {
+        await updateMutation.mutateAsync({
+          id: editingDesignation.id,
+          data: payload,
+        });
+      }
 
-      // TODO:
-      // createDesignation(...)
-      // updateDesignation(...)
+      /* ===============================================
+         CREATE
+      =============================================== */
 
-      closeModal();
+      else {
+        await createMutation.mutateAsync(
+          payload
+        );
+      }
+
+      /* ===============================================
+         RESET FORM
+      =============================================== */
+
+      setFormData({
+        name: "",
+        description: "",
+        departmentId: "",
+      });
+
+      setEditingDesignation(null);
+
+      setShowModal(false);
+
     } catch (error: any) {
-      console.error(error);
+      console.error(
+        "Designation save error:",
+        error
+      );
 
       setError(
         error?.response?.data?.message ||
+          error?.message ||
           "Failed to save designation."
       );
-    } finally {
-      setSaving(false);
     }
   };
 
-  // -----------------------------
-  // DELETE
-  // -----------------------------
+  /* =====================================================
+     DELETE
+  ===================================================== */
 
   const handleDelete = async (
     designation: Designation
   ) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${designation.name}"?`
-    );
+    const confirmed =
+      window.confirm(
+        `Are you sure you want to delete "${designation.name}"?`
+      );
 
-    if (!confirmed) return;
+    if (!confirmed) {
+      return;
+    }
 
-    /*
-     * deleteDesignation mutation yahan call hoga.
-     */
+    try {
+      await deleteMutation.mutateAsync(
+        designation.id
+      );
+    } catch (error: any) {
+      console.error(
+        "Delete designation error:",
+        error
+      );
+
+      window.alert(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to delete designation."
+      );
+    }
   };
 
-  // -----------------------------
-  // UI
-  // -----------------------------
+  /* =====================================================
+     LOADING STATE
+  ===================================================== */
+
+  const saving =
+    createMutation.isPending ||
+    updateMutation.isPending;
+
+  /* =====================================================
+     EMPLOYEE COUNT
+  ===================================================== */
+
+  const totalEmployees =
+    designations.reduce(
+      (total, designation) =>
+        total +
+        (designation.employeeCount || 0),
+      0
+    );
+
+  /* =====================================================
+     UI
+  ===================================================== */
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+
       <div className="mx-auto max-w-7xl">
 
-        {/* HEADER */}
+        {/* =================================================
+            HEADER
+        ================================================= */}
 
         <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-gray-900">
               Designations
@@ -233,21 +375,31 @@ export default function DesignationsPage() {
           </div>
 
           <button
+            type="button"
             onClick={openAddModal}
-            className="flex items-center justify-center gap-2 rounded-lg bg-[#0BA5F5] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#078fd4]"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#0BA5F5] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#078fd4]"
           >
             <Plus size={17} />
+
             Add Designation
           </button>
+
         </div>
 
-        {/* STATS */}
+        {/* =================================================
+            STATS
+        ================================================= */}
 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
 
+          {/* TOTAL DESIGNATIONS */}
+
           <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+
             <div className="flex items-center justify-between">
+
               <div>
+
                 <p className="text-xs font-medium text-gray-500">
                   Total Designations
                 </p>
@@ -255,43 +407,55 @@ export default function DesignationsPage() {
                 <p className="mt-2 text-2xl font-bold text-gray-900">
                   {designations.length}
                 </p>
+
               </div>
 
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
                 <Briefcase size={19} />
               </div>
+
             </div>
+
           </div>
 
+          {/* EMPLOYEES */}
+
           <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+
             <div className="flex items-center justify-between">
+
               <div>
+
                 <p className="text-xs font-medium text-gray-500">
                   Employees
                 </p>
 
                 <p className="mt-2 text-2xl font-bold text-gray-900">
-                  {designations.reduce(
-                    (total: number, item: Designation) =>
-                      total + (item.employeeCount || 0),
-                    0
-                  )}
+                  {totalEmployees}
                 </p>
+
               </div>
 
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-50 text-purple-500">
                 <Users size={19} />
               </div>
+
             </div>
+
           </div>
 
         </div>
 
-        {/* TABLE */}
+        {/* =================================================
+            TABLE
+        ================================================= */}
 
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
+          {/* SEARCH */}
+
           <div className="border-b border-gray-100 p-4">
+
             <div className="relative max-w-md">
 
               <Search
@@ -302,106 +466,159 @@ export default function DesignationsPage() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) =>
+                  setSearch(e.target.value)
+                }
                 placeholder="Search designation..."
-                className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-4 text-sm outline-none focus:border-[#0BA5F5] focus:bg-white focus:ring-4 focus:ring-[#0BA5F5]/10"
+                className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-4 text-sm outline-none transition focus:border-[#0BA5F5] focus:bg-white focus:ring-4 focus:ring-[#0BA5F5]/10"
               />
 
             </div>
+
           </div>
+
+          {/* TABLE */}
 
           <div className="overflow-x-auto">
 
             <table className="w-full min-w-[750px]">
 
               <thead>
+
                 <tr className="border-b border-gray-100 bg-gray-50">
 
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase text-gray-500">
+                  <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                     Designation
                   </th>
 
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase text-gray-500">
+                  <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                     Department
                   </th>
 
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase text-gray-500">
+                  <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                     Employees
                   </th>
 
-                  <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase text-gray-500">
+                  <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                     Actions
                   </th>
 
                 </tr>
+
               </thead>
 
               <tbody>
 
-                {isLoading ? (
+                {/* LOADING */}
+
+                {isLoading && (
                   <tr>
+
                     <td
                       colSpan={4}
                       className="px-6 py-12 text-center text-sm text-gray-500"
                     >
                       Loading designations...
                     </td>
+
                   </tr>
-                ) : isError ? (
+                )}
+
+                {/* ERROR */}
+
+                {!isLoading && isError && (
                   <tr>
+
                     <td
                       colSpan={4}
                       className="px-6 py-12 text-center text-sm text-red-500"
                     >
                       Failed to load designations.
                     </td>
+
                   </tr>
-                ) : filteredDesignations.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="px-6 py-12 text-center"
-                    >
+                )}
 
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                        <Briefcase size={21} />
-                      </div>
+                {/* EMPTY */}
 
-                      <p className="mt-3 text-sm font-medium text-gray-700">
-                        No designations found
-                      </p>
+                {!isLoading &&
+                  !isError &&
+                  filteredDesignations.length ===
+                    0 && (
+                    <tr>
 
-                    </td>
-                  </tr>
-                ) : (
+                      <td
+                        colSpan={4}
+                        className="px-6 py-12 text-center"
+                      >
+
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+
+                          <Briefcase
+                            size={21}
+                          />
+
+                        </div>
+
+                        <p className="mt-3 text-sm font-medium text-gray-700">
+                          No designations found
+                        </p>
+
+                        <p className="mt-1 text-xs text-gray-400">
+                          Add your first designation to get started.
+                        </p>
+
+                      </td>
+
+                    </tr>
+                  )}
+
+                {/* DATA */}
+
+                {!isLoading &&
+                  !isError &&
                   filteredDesignations.map(
-                    (designation: Designation) => (
+                    (designation) => (
                       <tr
                         key={designation.id}
                         className="border-b border-gray-100 last:border-0 hover:bg-gray-50/70"
                       >
 
+                        {/* DESIGNATION */}
+
                         <td className="px-6 py-4">
+
                           <div className="flex items-center gap-3">
 
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-[#0BA5F5]">
-                              <Briefcase size={16} />
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0BA5F5]">
+
+                              <Briefcase
+                                size={16}
+                              />
+
                             </div>
 
                             <div>
+
                               <p className="text-sm font-semibold text-gray-900">
                                 {designation.name}
                               </p>
 
                               {designation.description && (
-                                <p className="max-w-[280px] truncate text-xs text-gray-400">
-                                  {designation.description}
+                                <p className="mt-0.5 max-w-[280px] truncate text-xs text-gray-400">
+                                  {
+                                    designation.description
+                                  }
                                 </p>
                               )}
+
                             </div>
 
                           </div>
+
                         </td>
+
+                        {/* DEPARTMENT */}
 
                         <td className="px-6 py-4">
 
@@ -412,12 +629,16 @@ export default function DesignationsPage() {
                               className="text-gray-400"
                             />
 
-                            {designation.department?.name ||
+                            {designation
+                              .department
+                              ?.name ||
                               "All Departments"}
 
                           </div>
 
                         </td>
+
+                        {/* EMPLOYEES */}
 
                         <td className="px-6 py-4">
 
@@ -429,33 +650,61 @@ export default function DesignationsPage() {
                             />
 
                             <span className="text-sm text-gray-700">
-                              {designation.employeeCount || 0}
+                              {
+                                designation.employeeCount ||
+                                0
+                              }
                             </span>
 
                           </div>
 
                         </td>
 
+                        {/* ACTIONS */}
+
                         <td className="px-6 py-4">
 
                           <div className="flex justify-end gap-2">
 
-                            <button
-                              onClick={() =>
-                                openEditModal(designation)
-                              }
-                              className="rounded-lg border border-gray-200 p-2 text-gray-500 hover:bg-blue-50 hover:text-blue-600"
-                            >
-                              <Pencil size={15} />
-                            </button>
+                            {/* EDIT */}
 
                             <button
+                              type="button"
                               onClick={() =>
-                                handleDelete(designation)
+                                openEditModal(
+                                  designation
+                                )
                               }
-                              className="rounded-lg border border-gray-200 p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                              className="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                              title="Edit"
                             >
-                              <Trash2 size={15} />
+
+                              <Pencil
+                                size={15}
+                              />
+
+                            </button>
+
+                            {/* DELETE */}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDelete(
+                                  designation
+                                )
+                              }
+                              disabled={
+                                deleteMutation.isPending
+                              }
+                              className="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              title="Delete"
+                            >
+
+                              <Trash2
+                                size={15}
+                              />
+
                             </button>
 
                           </div>
@@ -464,33 +713,44 @@ export default function DesignationsPage() {
 
                       </tr>
                     )
-                  )
-                )}
+                  )}
 
               </tbody>
 
             </table>
 
           </div>
+
         </div>
+
       </div>
 
-      {/* MODAL */}
+      {/* ===================================================
+          MODAL
+      =================================================== */}
 
       {showModal && (
+
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
 
-          <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
 
-            <div className="flex items-center justify-between border-b px-6 py-5">
+            {/* MODAL HEADER */}
+
+            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
 
               <div className="flex items-center gap-3">
 
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#0BA5F5]">
-                  <Briefcase size={18} />
+
+                  <Briefcase
+                    size={18}
+                  />
+
                 </div>
 
                 <div>
+
                   <h2 className="text-base font-semibold text-gray-900">
                     {editingDesignation
                       ? "Edit Designation"
@@ -502,32 +762,54 @@ export default function DesignationsPage() {
                       ? "Update designation information"
                       : "Create a new employee designation"}
                   </p>
+
                 </div>
 
               </div>
 
               <button
+                type="button"
                 onClick={closeModal}
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100"
+                disabled={saving}
+                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
+
                 <X size={18} />
+
               </button>
 
             </div>
 
-            <form onSubmit={handleSubmit}>
+            {/* FORM */}
+
+            <form
+              onSubmit={handleSubmit}
+            >
 
               <div className="space-y-5 p-6">
 
+                {/* ERROR */}
+
                 {error && (
+
                   <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
                     {error}
                   </div>
+
                 )}
 
+                {/* NAME */}
+
                 <div>
+
                   <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                    Designation Name *
+
+                    Designation Name
+
+                    <span className="text-red-500">
+                      {" "}*
+                    </span>
+
                   </label>
 
                   <input
@@ -536,9 +818,13 @@ export default function DesignationsPage() {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="e.g. Software Engineer"
-                    className="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm outline-none focus:border-[#0BA5F5]"
+                    disabled={saving}
+                    className="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm outline-none transition focus:border-[#0BA5F5] focus:bg-white focus:ring-4 focus:ring-[#0BA5F5]/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
+
                 </div>
+
+                {/* DEPARTMENT */}
 
                 <div>
 
@@ -555,32 +841,45 @@ export default function DesignationsPage() {
 
                     <select
                       name="departmentId"
-                      value={formData.departmentId}
+                      value={
+                        formData.departmentId
+                      }
                       onChange={handleChange}
-                      disabled={departmentsLoading}
-                      className="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-4 text-sm outline-none focus:border-[#0BA5F5]"
+                      disabled={
+                        departmentsLoading ||
+                        saving
+                      }
+                      className="h-11 w-full appearance-none rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-4 text-sm outline-none transition focus:border-[#0BA5F5] focus:bg-white focus:ring-4 focus:ring-[#0BA5F5]/10 disabled:cursor-not-allowed disabled:opacity-60"
                     >
+
                       <option value="">
                         {departmentsLoading
                           ? "Loading departments..."
+                          : departmentsError
+                          ? "Failed to load departments"
                           : "Select department"}
                       </option>
 
                       {departments.map(
-                        (department: Department) => (
+                        (department) => (
+
                           <option
                             key={department.id}
                             value={department.id}
                           >
                             {department.name}
                           </option>
+
                         )
                       )}
 
                     </select>
 
                   </div>
+
                 </div>
+
+                {/* DESCRIPTION */}
 
                 <div>
 
@@ -590,24 +889,29 @@ export default function DesignationsPage() {
 
                   <textarea
                     name="description"
-                    value={formData.description}
+                    value={
+                      formData.description
+                    }
                     onChange={handleChange}
                     rows={3}
-                    placeholder="Brief description..."
-                    className="w-full resize-none rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#0BA5F5]"
+                    disabled={saving}
+                    placeholder="Brief description of this designation..."
+                    className="w-full resize-none rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-[#0BA5F5] focus:bg-white focus:ring-4 focus:ring-[#0BA5F5]/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
 
                 </div>
 
               </div>
 
-              <div className="flex justify-end gap-3 border-t bg-gray-50 px-6 py-4">
+              {/* FOOTER */}
+
+              <div className="flex justify-end gap-3 border-t border-gray-100 bg-gray-50 px-6 py-4">
 
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={saving}
-                  className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700"
+                  className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Cancel
                 </button>
@@ -615,13 +919,15 @@ export default function DesignationsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-[#0BA5F5] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                  className="rounded-lg bg-[#0BA5F5] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#078fd4] disabled:cursor-not-allowed disabled:opacity-60"
                 >
+
                   {saving
                     ? "Saving..."
                     : editingDesignation
                     ? "Update Designation"
                     : "Add Designation"}
+
                 </button>
 
               </div>
@@ -629,8 +935,11 @@ export default function DesignationsPage() {
             </form>
 
           </div>
+
         </div>
+
       )}
+
     </div>
   );
 }

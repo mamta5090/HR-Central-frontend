@@ -9,18 +9,19 @@ export type Designation = {
   description: string | null;
   departmentId: string | null;
   department?: Department | null;
-  createdAt: string;
-  updatedAt: string;
+  employeeCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type CreateDesignationPayload = {
   name: string;
-  description?: string;
-  departmentId?: string;
+  description?: string | null;
+  departmentId?: string | null;
 };
 
 export type UpdateDesignationPayload = {
   name: string;
-  description?: string;
-  departmentId?: string;
+  description?: string | null;
+  departmentId?: string | null;
 };

@@ -1,26 +1,42 @@
-import {api} from '../lib/axios'
-import { Designation,CreateDesignationPayload, UpdateDesignationPayload } from '@/types/designation';
-import { dataTagErrorSymbol } from '@tanstack/react-query';
+import { api } from "../lib/axios";
 
-type DesignationResponse = {
-  success: boolean;
-  message: string;
-  data: Designation;
-};
+import {
+  Designation,
+  CreateDesignationPayload,
+  UpdateDesignationPayload,
+} from "@/types/designation";
+
+/* =====================================================
+   RESPONSE TYPES
+===================================================== */
 
 type DesignationsResponse = {
   success: boolean;
-  message: string;
-  data: Designation[];
+  message?: string;
+  designations: Designation[];
 };
+
+type DesignationResponse = {
+  success: boolean;
+  message?: string;
+  designation: Designation;
+};
+
+/* =====================================================
+   GET ALL DESIGNATIONS
+===================================================== */
 
 export const getDesignations = async (): Promise<Designation[]> => {
   const response = await api.get<DesignationsResponse>(
     "/designations"
   );
 
-  return response.data.data;
+  return response.data.designations || [];
 };
+
+/* =====================================================
+   GET DESIGNATION BY ID
+===================================================== */
 
 export const getDesignationById = async (
   id: string
@@ -29,8 +45,12 @@ export const getDesignationById = async (
     `/designations/${id}`
   );
 
-  return response.data.data;
+  return response.data.designation;
 };
+
+/* =====================================================
+   CREATE DESIGNATION
+===================================================== */
 
 export const createDesignation = async (
   data: CreateDesignationPayload
@@ -40,8 +60,12 @@ export const createDesignation = async (
     data
   );
 
-  return response.data.data;
+  return response.data.designation;
 };
+
+/* =====================================================
+   UPDATE DESIGNATION
+===================================================== */
 
 export const updateDesignation = async (
   id: string,
@@ -52,8 +76,12 @@ export const updateDesignation = async (
     data
   );
 
-  return response.data.data;
+  return response.data.designation;
 };
+
+/* =====================================================
+   DELETE DESIGNATION
+===================================================== */
 
 export const deleteDesignation = async (
   id: string

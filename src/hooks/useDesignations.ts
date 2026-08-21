@@ -1,34 +1,60 @@
 "use client";
 
 import {
-  useMutation,
   useQuery,
+  useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 
 import {
-  createDesignation,
-  deleteDesignation,
-  getDesignationById,
   getDesignations,
+  getDesignationById,
+  createDesignation,
   updateDesignation,
+  deleteDesignation,
 } from "@/services/designation.service";
+
+import {
+  getDepartments,
+} from "@/services/department.service";
 
 import {
   CreateDesignationPayload,
   UpdateDesignationPayload,
 } from "@/types/designation";
 
+/* =========================================================
+   DESIGNATION QUERY KEYS
+========================================================= */
+
 export const designationKeys = {
   all: ["designations"] as const,
 
-  list: () => [...designationKeys.all, "list"] as const,
+  list: () =>
+    [...designationKeys.all, "list"] as const,
 
   detail: (id: string) =>
     [...designationKeys.all, "detail", id] as const,
 };
 
-// GET ALL
+/* =========================================================
+   DEPARTMENT QUERY KEYS
+========================================================= */
+
+export const departmentKeys = {
+  all: ["departments"] as const,
+
+  list: () =>
+    [...departmentKeys.all, "list"] as const,
+
+  detail: (id: string) =>
+    [...departmentKeys.all, "detail", id] as const,
+};
+
+/* =========================================================
+   GET ALL DESIGNATIONS
+========================================================= */
+
 export const useDesignations = () => {
   return useQuery({
     queryKey: designationKeys.list(),
@@ -36,22 +62,29 @@ export const useDesignations = () => {
   });
 };
 
-// GET BY ID
-export const useDesignation = (id: string) => {
+/* =========================================================
+   GET DESIGNATION BY ID
+========================================================= */
+
+export const useDesignation = (id?: string) => {
   return useQuery({
-    queryKey: designationKeys.detail(id),
-    queryFn: () => getDesignationById(id),
+    queryKey: designationKeys.detail(id || ""),
+    queryFn: () => getDesignationById(id as string),
     enabled: !!id,
   });
 };
 
-// CREATE
+/* =========================================================
+   CREATE DESIGNATION
+========================================================= */
+
 export const useCreateDesignation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateDesignationPayload) =>
-      createDesignation(data),
+    mutationFn: (
+      data: CreateDesignationPayload
+    ) => createDesignation(data),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -61,7 +94,10 @@ export const useCreateDesignation = () => {
   });
 };
 
-// UPDATE
+/* =========================================================
+   UPDATE DESIGNATION
+========================================================= */
+
 export const useUpdateDesignation = () => {
   const queryClient = useQueryClient();
 
@@ -80,23 +116,40 @@ export const useUpdateDesignation = () => {
       });
 
       queryClient.invalidateQueries({
-        queryKey: designationKeys.detail(variables.id),
+        queryKey: designationKeys.detail(
+          variables.id
+        ),
       });
     },
   });
 };
 
-// DELETE
+/* =========================================================
+   DELETE DESIGNATION
+========================================================= */
+
 export const useDeleteDesignation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => deleteDesignation(id),
+    mutationFn: (id: string) =>
+      deleteDesignation(id),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: designationKeys.list(),
       });
     },
+  });
+};
+
+/* =========================================================
+   GET ALL DEPARTMENTS
+========================================================= */
+
+export const useDepartments = () => {
+  return useQuery({
+    queryKey: departmentKeys.list(),
+    queryFn: getDepartments,
   });
 };

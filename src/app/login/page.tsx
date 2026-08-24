@@ -725,7 +725,7 @@ export default function LoginPage() {
       router.push("/department");
     } else if (data.user.role === "EMPLOYEE") {
       console.log("Redirecting EMPLOYEE...");
-      router.push("/");
+      router.push("/employee");
     }
   }, 1000);
 },

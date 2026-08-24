@@ -234,7 +234,7 @@ export default function AddEmployeePage() {
 
           setTimeout(() => {
             router.push(
-              "/admin/employees"
+              "/"
             );
           }, 1500);
         },
@@ -273,7 +273,7 @@ export default function AddEmployeePage() {
               type="button"
               onClick={() =>
                 router.push(
-                  "/admin/employees"
+                  "/"
                 )
               }
               className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100"
@@ -727,7 +727,7 @@ export default function AddEmployeePage() {
                 type="button"
                 onClick={() =>
                   router.push(
-                    "/admin/employees"
+                    "/"
                   )
                 }
                 className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100"

@@ -3,6 +3,7 @@ import type {
   LoginPayload,
   LoginResponse,
 } from "@/types/auth";
+//import { boolean, success } from "zod";
 
 export const loginUser = async (
   payload: LoginPayload
@@ -14,3 +15,11 @@ export const loginUser = async (
 
   return response.data;
 };
+
+export const getCurrentUser=async():Promise<LoginUser>=>{
+  const response=await api.get<{
+    success:boolean;
+    user:LoginUser;
+  }>("/auth/me")
+  return response.data.user;
+}

@@ -140,7 +140,7 @@ export default function EditDepartmentPage() {
 
   return (
     <main className="w-full bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-8xl">
 
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">

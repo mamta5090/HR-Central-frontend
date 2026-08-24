@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import {api} from 
 import {
   ArrowLeft,
   Building2,
   Save,
 } from "lucide-react";
+import { useDesignation } from "@/hooks/useDesignations";
 
 export default function AddDepartmentPage() {
   const router = useRouter();
@@ -33,8 +35,8 @@ export default function AddDepartmentPage() {
     try {
       setLoading(true);
 
-      const result = await axios.post(
-        "http://localhost:5000/api/departments/",
+      const result = await api.post(
+        `/departments/`,
         {
           name: name.trim(),
           description: description.trim(),
@@ -64,6 +66,7 @@ export default function AddDepartmentPage() {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen bg-[#f8f9fb] p-5 md:p-8">

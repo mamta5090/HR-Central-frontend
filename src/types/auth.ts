@@ -4,11 +4,13 @@ export type LoginPayload = {
 };
 
 export type LoginUser = {
-  id: string | number;
+  id: string;
   name: string;
   email: string;
+  loginId: string;
   role: "ADMIN" | "EMPLOYEE";
   profileCompleted: boolean;
+  passwordSet: boolean;
 };
 
 export type LoginResponse = {

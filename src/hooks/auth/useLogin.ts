@@ -1,8 +1,8 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
-import { loginUser } from "@/services/auth.service";
+import { getCurrentUser, loginUser } from "@/services/auth.service";
 import type {
   LoginPayload,
   LoginResponse,
@@ -38,5 +38,15 @@ export const useLogin = () => {
         error.response?.data || error.message
       );
     },
+  });
+};
+
+export const useCurrentUser = () => {
+  return useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+    enabled:
+      typeof window !== "undefined" &&
+      !!localStorage.getItem("token"),
   });
 };

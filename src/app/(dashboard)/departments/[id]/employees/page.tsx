@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import {api} from '../../../../../lib/axios'
+import { useDesignation } from "@/hooks/useDesignations";
 type Employee = {
   id: string;
   name: string;
@@ -103,6 +104,13 @@ export default function DepartmentEmployeesPage() {
   const handleBack = () => {
     router.push("/departments");
   };
+
+
+  const {
+    data:designation=[]
+    isLoading:designationLoading,
+    isError:designationError,
+  }=useDesignation()
 
   if (loading) {
     return (

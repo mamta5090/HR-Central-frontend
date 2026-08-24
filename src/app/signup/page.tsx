@@ -187,7 +187,7 @@ export default function SignupPage() {
         <div className="max-w-7xl mx-auto flex items-center justify-between">
 
           <Link
-            href="/"
+            href="/login"
             className="flex items-center gap-2"
           >
 
@@ -214,7 +214,7 @@ export default function SignupPage() {
           </Link>
 
           <Link
-            href="/"
+            href="/login"
             className="
               hidden
               sm:flex

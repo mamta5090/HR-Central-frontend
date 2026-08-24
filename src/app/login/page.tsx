@@ -722,7 +722,7 @@ export default function LoginPage() {
   setTimeout(() => {
     if (data.user.role === "ADMIN") {
       console.log("Redirecting ADMIN...");
-      router.push("/department");
+      router.push("/admin");
     } else if (data.user.role === "EMPLOYEE") {
       console.log("Redirecting EMPLOYEE...");
       router.push("/employee");
@@ -843,6 +843,16 @@ export default function LoginPage() {
             className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
           />
         </div>
+
+{role === "EMPLOYEE" && (
+  <button
+    type="button"
+    onClick={() => router.push("/forgetPassword")}
+    className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
+  >
+    Forgot Password?
+  </button>
+)} 
 
         {/* Success Message */}
         {successMessage && (

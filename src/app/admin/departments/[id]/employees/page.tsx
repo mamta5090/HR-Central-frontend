@@ -9,7 +9,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 
-import { api } from "../../../../../lib/axios";
+import { api } from "@/lib/axios";
 import { useDesignations } from "@/hooks/useDesignations";
 
 /* =========================================================
@@ -307,7 +307,7 @@ export default function DepartmentEmployeesPage() {
   ======================================================= */
 
   const handleBack = () => {
-    router.push("/departments");
+    router.push("/admin/departments");
   };
 
   /* =======================================================

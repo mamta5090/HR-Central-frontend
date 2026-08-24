@@ -37,7 +37,7 @@ export interface Employee {
 export interface CreateEmployeePayload {
   name: string;
   email: string;
-  loginId: string;
+  loginId?: string;
 
   phone?: string | null;
   departmentId?: string | null;

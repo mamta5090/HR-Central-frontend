@@ -108,7 +108,7 @@ export default function EditDepartmentPage() {
 });
 
       if (response.data.success) {
-        router.push("/departments");
+        router.push("/admin/departments");
       }
     } catch (error: any) {
       console.error("Update department error:", error);
@@ -156,7 +156,7 @@ export default function EditDepartmentPage() {
 
           <button
             type="button"
-            onClick={() => router.push("/departments")}
+            onClick={() => router.push("/admin/departments")}
             className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
           >
             ← Back
@@ -261,7 +261,7 @@ export default function EditDepartmentPage() {
             <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-6 sm:flex-row sm:justify-end">
               <button
                 type="button"
-                onClick={() => router.push("/departments")}
+                onClick={() => router.push("/admin/departments")}
                 disabled={submitLoading}
                 className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
               >

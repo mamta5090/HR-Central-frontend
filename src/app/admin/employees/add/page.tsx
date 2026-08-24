@@ -234,7 +234,7 @@ export default function AddEmployeePage() {
 
           setTimeout(() => {
             router.push(
-              "/"
+              "/admin"
             );
           }, 1500);
         },
@@ -727,7 +727,7 @@ export default function AddEmployeePage() {
                 type="button"
                 onClick={() =>
                   router.push(
-                    "/"
+                    "/admin"
                   )
                 }
                 className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100"

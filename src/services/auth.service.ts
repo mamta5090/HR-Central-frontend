@@ -2,6 +2,7 @@ import { api } from "@/lib/axios";
 import type {
   LoginPayload,
   LoginResponse,
+  LoginUser,
 } from "@/types/auth";
 //import { boolean, success } from "zod";
 

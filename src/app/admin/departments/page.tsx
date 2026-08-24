@@ -11,7 +11,7 @@ import {
   Pencil,
   ChevronRight,
 } from "lucide-react";
-import { api } from "../../../lib/axios";
+import { api } from "@/lib/axios";
 
 /* =========================================================
    TYPES
@@ -149,14 +149,14 @@ export default function DepartmentsPage() {
   ======================================================= */
 
   const handleAddDepartment = () => {
-    router.push("/departments/add");
+    router.push("/admin/departments/add");
   };
 
   /* =======================================================
      EDIT DEPARTMENT
   ======================================================= */
 const handleEdit = (department: Department) => {
-  const url = `/departments/${department.id}/edit`;
+  const url = `/admin/departments/${department.id}/edit`;
 
   console.log("EDIT DEPARTMENT:", department);
   console.log("EDIT URL:", url);
@@ -230,7 +230,7 @@ const handleEdit = (department: Department) => {
     id: string
   ) => {
     router.push(
-      `/departments/${id}/employees`
+      `/admin/departments/${id}/employees`
     );
   };
 
@@ -657,7 +657,7 @@ function DepartmentRow({
   <Pencil size={15} />
 </button>
         {/* <button
-   onClick={() => router.push(`/departments/${department.id}/edit`)}
+    onClick={() => router.push(`/admin/departments/${department.id}/edit`)}
   className="
     flex
     h-9

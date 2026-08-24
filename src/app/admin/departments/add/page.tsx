@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import {api} from 
+import { api } from "@/lib/axios";
 import {
   ArrowLeft,
   Building2,
@@ -52,7 +52,7 @@ export default function AddDepartmentPage() {
 
       // Go back to department list after 1 second
       setTimeout(() => {
-        router.push("/departments");
+        router.push("/admin/departments");
       }, 1000);
 
     } catch (error: any) {
@@ -75,7 +75,7 @@ export default function AddDepartmentPage() {
 
       <div className="mb-6 flex items-center gap-4">
         <button
-          onClick={() => router.push("/departments")}
+          onClick={() => router.push("/admin/departments")}
           className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50"
         >
           <ArrowLeft size={18} />
@@ -196,7 +196,7 @@ export default function AddDepartmentPage() {
 
             <button
               type="button"
-              onClick={() => router.push("/departments")}
+              onClick={() => router.push("/admin/departments")}
               className="rounded-lg border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
             >
               Cancel

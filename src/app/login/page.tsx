@@ -654,34 +654,79 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  ShieldCheck,
+  Users,
+  LockKeyhole,
+} from "lucide-react";
+
 import { useLogin } from "../../hooks/auth/useLogin";
 import type { LoginPayload } from "@/types/auth";
+
+/* =========================================================
+   IMAGE
+========================================================= */
+
+const loginImage =
+  "https://media.istockphoto.com/id/1257101256/vector/happy-people-jumping-celebrating-victory-flat-cartoon-characters-illustration.jpg?s=1024x1024&w=is&k=20&c=sg1Ilxc0LFpdgGneFwenK50kE4wWOF2-8HbKDbCko6Q=";
 
 export default function LoginPage() {
   const router = useRouter();
 
+  /* =========================================================
+     FORM STATES
+  ========================================================= */
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginId, setLoginId] = useState("");
+
   const [role, setRole] = useState<"ADMIN" | "EMPLOYEE">("ADMIN");
+
+  /* =========================================================
+     UI STATES
+  ========================================================= */
+
+  const [showPassword, setShowPassword] = useState(false);
 
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
+  /* =========================================================
+     LOGIN MUTATION
+  ========================================================= */
+
   const loginMutation = useLogin();
+
+  /* =========================================================
+     HANDLE LOGIN
+     Backend logic kept exactly the same
+  ========================================================= */
 
   const handleSubmit = (
     e: React.FormEvent<HTMLFormElement>
   ) => {
     e.preventDefault();
 
-    // Clear old messages
+    /* -------------------------------------------------------
+       Clear old messages
+    ------------------------------------------------------- */
+
     setSuccessMessage("");
     setErrorMessage("");
 
-    // Basic validation
+    /* -------------------------------------------------------
+       Basic validation
+    ------------------------------------------------------- */
+
     if (!email.trim()) {
       setErrorMessage("Email is required.");
       return;
@@ -697,6 +742,11 @@ export default function LoginPage() {
       return;
     }
 
+    /* -------------------------------------------------------
+       Login payload
+       DO NOT CHANGE - backend expects this
+    ------------------------------------------------------- */
+
     const payload: LoginPayload = {
       email: email.trim().toLowerCase(),
       password,
@@ -704,31 +754,63 @@ export default function LoginPage() {
 
     console.log("Login payload:", payload);
 
+    /* -------------------------------------------------------
+       Login API
+    ------------------------------------------------------- */
+
     loginMutation.mutate(payload, {
-  onSuccess: (data) => {
-  console.log("LOGIN RESPONSE:", data);
-  console.log("USER ROLE:", data.user.role);
+      /* =====================================================
+         SUCCESS
+      ====================================================== */
 
-  localStorage.setItem("token", data.token);
-  localStorage.setItem(
-    "user",
-    JSON.stringify(data.user)
-  );
+      onSuccess: (data) => {
+        console.log("LOGIN RESPONSE:", data);
+        console.log("USER ROLE:", data.user.role);
 
-  setSuccessMessage(
-    `Login successful! Welcome ${data.user.name}.`
-  );
+        /* ---------------------------------------------------
+           Save token
+        --------------------------------------------------- */
 
-  setTimeout(() => {
-    if (data.user.role === "ADMIN") {
-      console.log("Redirecting ADMIN...");
-      router.push("/admin");
-    } else if (data.user.role === "EMPLOYEE") {
-      console.log("Redirecting EMPLOYEE...");
-      router.push("/employee");
-    }
-  }, 1000);
-},
+        localStorage.setItem(
+          "token",
+          data.token
+        );
+
+        /* ---------------------------------------------------
+           Save user
+        --------------------------------------------------- */
+
+        localStorage.setItem(
+          "user",
+          JSON.stringify(data.user)
+        );
+
+        /* ---------------------------------------------------
+           Success message
+        --------------------------------------------------- */
+
+        setSuccessMessage(
+          `Login successful! Welcome ${data.user.name}.`
+        );
+
+        /* ---------------------------------------------------
+           Role based redirect
+        --------------------------------------------------- */
+
+        setTimeout(() => {
+          if (data.user.role === "ADMIN") {
+            console.log("Redirecting ADMIN...");
+            router.push("/admin");
+          } else if (data.user.role === "EMPLOYEE") {
+            console.log("Redirecting EMPLOYEE...");
+            router.push("/employee");
+          }
+        }, 1000);
+      },
+
+      /* =====================================================
+         ERROR
+      ====================================================== */
 
       onError: (error: any) => {
         console.error(
@@ -746,145 +828,999 @@ export default function LoginPage() {
     });
   };
 
+  /* =========================================================
+     UI
+  ========================================================= */
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-5 rounded-xl bg-white p-8 shadow-md"
-      >
-        {/* Header */}
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-900">
-            HRM Login
-          </h1>
+    <div className="min-h-screen bg-white text-[#4b5563]">
 
-          <p className="mt-2 text-sm text-gray-500">
-            Login to your account
-          </p>
-        </div>
+      {/* =====================================================
+          HEADER
+      ====================================================== */}
 
-        {/* Role */}
-        <div>
-          <label
-            htmlFor="role"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Login As
-          </label>
+      <header className="h-[80px] flex items-center px-8 md:px-[10%] bg-white">
 
-          <select
-            id="role"
-            value={role}
-            onChange={(e) =>
-              setRole(
-                e.target.value as "ADMIN" | "EMPLOYEE"
-              )
-            }
-            className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
-          >
-            <option value="ADMIN">Admin</option>
-            <option value="EMPLOYEE">Employee</option>
-          </select>
-        </div>
+        <div className="flex items-center gap-1">
 
-        {/* Login ID */}
-        <div>
-          <label
-            htmlFor="loginId"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Login ID
-          </label>
+          {/* Jabit symbol */}
 
-          <input
-            id="loginId"
-            type="text"
-            value={loginId}
-            onChange={(e) => setLoginId(e.target.value)}
-            placeholder="Enter Login ID"
-            className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
+          <div
+            className="
+              w-8
+              h-8
+              border-l-[5px]
+              border-b-[5px]
+              border-[#168de2]
+              rounded-bl-md
+            "
           />
-        </div>
 
-        {/* Email */}
-        <div>
-          <label
-            htmlFor="email"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Email
-          </label>
+          {/* Company name */}
 
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter email"
-            className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
-          />
-        </div>
+          <div>
 
-        {/* Password */}
-        <div>
-          <label
-            htmlFor="password"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Password
-          </label>
+            <div
+              className="
+                text-[26px]
+                leading-none
+                font-bold
+                tracking-wide
+                text-[#333]
+              "
+            >
+              JABIT
+            </div>
 
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter password"
-            className="w-full rounded-md border border-gray-300 p-3 outline-none focus:border-black"
-          />
-        </div>
+            <div
+              className="
+                text-[7px]
+                tracking-[2px]
+                text-gray-500
+              "
+            >
+              SOFT PRIVATE LIMITED
+            </div>
 
-{role === "EMPLOYEE" && (
-  <button
-    type="button"
-    onClick={() => router.push("/forgetPassword")}
-    className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
-  >
-    Forgot Password?
-  </button>
-)} 
-
-        {/* Success Message */}
-        {successMessage && (
-          <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-            <span className="font-bold">✓</span>
-
-            <span>{successMessage}</span>
           </div>
-        )}
 
-        {/* Error Message */}
-        {errorMessage && !successMessage && (
-          <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-            <span className="font-bold">!</span>
+        </div>
 
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      </header>
 
-        {/* Login Button */}
-        <button
-          type="submit"
-          disabled={loginMutation.isPending || !!successMessage}
-          className="w-full rounded-md bg-black p-3 font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+      {/* =====================================================
+          MAIN CONTENT
+      ====================================================== */}
+
+      <main className="min-h-[calc(100vh-145px)] flex items-center">
+
+        <div
+          className="
+            w-full
+            max-w-[1450px]
+            mx-auto
+            px-6
+            md:px-12
+          "
         >
-          {loginMutation.isPending
-            ? "Logging in..."
-            : successMessage
-            ? "Redirecting..."
-            : "Login"}
-        </button>
-      </form>
+
+          <div
+            className="
+              grid
+              grid-cols-1
+              lg:grid-cols-2
+              gap-12
+              lg:gap-20
+              items-center
+            "
+          >
+
+            {/* =================================================
+                LEFT LOGIN CARD
+            ================================================== */}
+
+            <div className="flex justify-center">
+
+              <div
+                className="
+                  w-full
+                  max-w-[440px]
+                  bg-white
+                  rounded-[18px]
+                  shadow-[0_15px_45px_rgba(36,53,83,0.09)]
+                  border
+                  border-[#edf0f5]
+                  px-10
+                  py-5
+                "
+              >
+
+                {/* =================================================
+                    LOGO
+                ================================================== */}
+
+                <div className="text-center ">
+
+                  <div className="inline-block">
+
+                    <div
+                      className="
+                        text-[40px]
+                        font-extrabold
+                        tracking-[-3px]
+                        text-[#a900ff]
+                      "
+                    >
+                      Jabit
+                    </div>
+
+                  
+
+                  </div>
+
+                </div>
+
+                {/* =================================================
+                    LOGIN ICON
+                ================================================== */}
+
+                <div className="flex justify-center ">
+
+                  <div
+                    className="
+                      w-[58px]
+                      h-[58px]
+                      rounded-full
+                      bg-white
+                      flex
+                      items-center
+                      justify-center
+                    "
+                  >
+
+                    <LockKeyhole
+                      size={27}
+                      className="text-[#4e7eea]"
+                    />
+
+                  </div>
+
+                </div>
+
+                {/* =================================================
+                    TITLE
+                ================================================== */}
+
+                <div className="text-center mb-3">
+
+                 
+
+                  <p
+                    className="
+                      text-[12px]
+                      text-[#8a97a8]
+                      mt-1
+                      leading-5
+                    "
+                  >
+                    Sign in to continue to your
+                    <br />
+                    Jabit HR workspace.
+                  </p>
+
+                </div>
+
+                {/* =================================================
+                    SUCCESS MESSAGE
+                ================================================== */}
+
+                {successMessage && (
+
+                  <div
+                    className="
+                      mb-5
+                      rounded-lg
+                      bg-green-50
+                      border
+                      border-green-200
+                      px-3
+                      py-2
+                      flex
+                      gap-2
+                    "
+                  >
+
+                    <CheckCircle2
+                      size={16}
+                      className="
+                        text-green-600
+                        shrink-0
+                        mt-[1px]
+                      "
+                    />
+
+                    <p className="text-[12px] text-green-700">
+                      {successMessage}
+                    </p>
+
+                  </div>
+
+                )}
+
+                {/* =================================================
+                    ERROR MESSAGE
+                ================================================== */}
+
+                {errorMessage && !successMessage && (
+
+                  <div
+                    className="
+                      mb-5
+                      rounded-lg
+                      bg-red-50
+                      border
+                      border-red-200
+                      px-3
+                      py-2.5
+                      flex
+                      gap-2
+                    "
+                  >
+
+                    <AlertCircle
+                      size={16}
+                      className="
+                        text-red-600
+                        shrink-0
+                        mt-[1px]
+                      "
+                    />
+
+                    <p className="text-[12px] text-red-600">
+                      {errorMessage}
+                    </p>
+
+                  </div>
+
+                )}
+
+                {/* =================================================
+                    FORM
+                ================================================== */}
+
+                <form
+                  onSubmit={handleSubmit}
+                  className="space-y-4"
+                >
+
+                  {/* =================================================
+                      ROLE
+                  ================================================== */}
+
+                  <div>
+
+                    <label
+                      htmlFor="role"
+                      className="
+                        block
+                        text-[12px]
+                        font-medium
+                        text-[#66809e]
+                        mb-2
+                      "
+                    >
+                      Login As
+                    </label>
+
+                    <div className="relative">
+
+                      <select
+                        id="role"
+                        value={role}
+                        onChange={(e) =>
+                          setRole(
+                            e.target.value as
+                              | "ADMIN"
+                              | "EMPLOYEE"
+                          )
+                        }
+                        className="
+                          w-full
+                          h-[42px]
+                          px-3
+                          pr-10
+                          rounded-[7px]
+                          border
+                          border-[#d9e0e8]
+                          bg-white
+                          text-[12px]
+                          text-[#4b5563]
+                          outline-none
+                          appearance-none
+                          focus:border-[#5880e9]
+                          focus:ring-2
+                          focus:ring-[#5880e9]/10
+                          transition
+                        "
+                      >
+
+                        <option value="ADMIN">
+                          Admin
+                        </option>
+
+                        <option value="EMPLOYEE">
+                          Employee
+                        </option>
+
+                      </select>
+
+                      {/* Dropdown arrow */}
+
+                      <div
+                        className="
+                          pointer-events-none
+                          absolute
+                          right-3
+                          top-1/2
+                          -translate-y-1/2
+                          text-[#9aa9bb]
+                          text-[11px]
+                        "
+                      >
+                        ▼
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                  {/* =================================================
+                      LOGIN ID
+                  ================================================== */}
+
+                  <div>
+
+                    <label
+                      htmlFor="loginId"
+                      className="
+                        block
+                        text-[12px]
+                        font-medium
+                        text-[#66809e]
+                        mb-2
+                      "
+                    >
+                      Login ID
+                    </label>
+
+                    <input
+                      id="loginId"
+                      type="text"
+                      value={loginId}
+                      onChange={(e) =>
+                        setLoginId(e.target.value)
+                      }
+                      placeholder="Enter Login ID"
+                      autoComplete="username"
+                      className="
+                        w-full
+                        h-[42px]
+                        px-3
+                        rounded-[7px]
+                        border
+                        border-[#d9e0e8]
+                        bg-white
+                        text-[12px]
+                        text-[#4b5563]
+                        outline-none
+                        placeholder:text-[#c8d0da]
+                        focus:border-[#5880e9]
+                        focus:ring-2
+                        focus:ring-[#5880e9]/10
+                        transition
+                      "
+                    />
+
+                  </div>
+
+                  {/* =================================================
+                      EMAIL
+                  ================================================== */}
+
+                  <div>
+
+                    <label
+                      htmlFor="email"
+                      className="
+                        block
+                        text-[12px]
+                        font-medium
+                        text-[#66809e]
+                        mb-2
+                      "
+                    >
+                      Email Address
+                    </label>
+
+                    <input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) =>
+                        setEmail(e.target.value)
+                      }
+                      placeholder="Enter your email"
+                      autoComplete="email"
+                      className="
+                        w-full
+                        h-[42px]
+                        px-3
+                        rounded-[7px]
+                        border
+                        border-[#d9e0e8]
+                        bg-white
+                        text-[12px]
+                        text-[#4b5563]
+                        outline-none
+                        placeholder:text-[#c8d0da]
+                        focus:border-[#5880e9]
+                        focus:ring-2
+                        focus:ring-[#5880e9]/10
+                        transition
+                      "
+                    />
+
+                  </div>
+
+                  {/* =================================================
+                      PASSWORD
+                  ================================================== */}
+
+                  <div>
+
+                    {/* Password label + forgot password */}
+
+                    <div
+                      className="
+                        flex
+                        items-center
+                        justify-between
+                        mb-2
+                      "
+                    >
+
+                      <label
+                        htmlFor="password"
+                        className="
+                          block
+                          text-[12px]
+                          font-medium
+                          text-[#66809e]
+                        "
+                      >
+                        Password
+                      </label>
+
+                      {/* Employee forgot password */}
+
+                      {role === "EMPLOYEE" && (
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            router.push(
+                              "/forgetPassword"
+                            )
+                          }
+                          className="
+                            text-[11px]
+                            font-medium
+                            text-[#4e7eea]
+                            hover:text-[#315fce]
+                            hover:underline
+                            transition
+                          "
+                        >
+                          Forgot Password?
+                        </button>
+
+                      )}
+
+                    </div>
+
+                    {/* Password input */}
+
+                    <div className="relative">
+
+                      <input
+                        id="password"
+                        type={
+                          showPassword
+                            ? "text"
+                            : "password"
+                        }
+                        value={password}
+                        onChange={(e) =>
+                          setPassword(e.target.value)
+                        }
+                        placeholder="Enter your password"
+                        autoComplete="current-password"
+                        className="
+                          w-full
+                          h-[42px]
+                          px-3
+                          pr-10
+                          rounded-[7px]
+                          border
+                          border-[#d9e0e8]
+                          bg-white
+                          text-[12px]
+                          text-[#4b5563]
+                          outline-none
+                          placeholder:text-[#c8d0da]
+                          focus:border-[#5880e9]
+                          focus:ring-2
+                          focus:ring-[#5880e9]/10
+                          transition
+                        "
+                      />
+
+                      {/* Show / Hide password */}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowPassword(
+                            !showPassword
+                          )
+                        }
+                        aria-label={
+                          showPassword
+                            ? "Hide password"
+                            : "Show password"
+                        }
+                        className="
+                          absolute
+                          right-3
+                          top-1/2
+                          -translate-y-1/2
+                          text-gray-400
+                          hover:text-[#5880e9]
+                          transition
+                        "
+                      >
+
+                        {showPassword ? (
+                          <EyeOff size={16} />
+                        ) : (
+                          <Eye size={16} />
+                        )}
+
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                  {/* =================================================
+                      SECURITY MESSAGE
+                  ================================================== */}
+
+                  <div
+                    className="
+                      flex
+                      items-center
+                      gap-2
+                      pt-1
+                    "
+                  >
+
+                    <ShieldCheck
+                      size={15}
+                      className="text-[#63a8eb]"
+                    />
+
+                    <p className="text-[10px] text-[#9aa9bb]">
+                      Your account information is protected and secure.
+                    </p>
+
+                  </div>
+
+                  {/* =================================================
+                      LOGIN BUTTON
+                  ================================================== */}
+
+                  <button
+                    type="submit"
+                    disabled={
+                      loginMutation.isPending ||
+                      !!successMessage
+                    }
+                    className="
+                      w-full
+                      h-[42px]
+                      mt-1
+                      rounded-[7px]
+                      bg-[#4e7eea]
+                      hover:bg-[#4169da]
+                      disabled:cursor-not-allowed
+                      disabled:opacity-60
+                      text-white
+                      text-[12px]
+                      font-semibold
+                      transition
+                      flex
+                      items-center
+                      justify-center
+                      gap-2
+                      shadow-sm
+                    "
+                  >
+
+                    {loginMutation.isPending ? (
+
+                      <>
+                        <Loader2
+                          size={15}
+                          className="animate-spin"
+                        />
+
+                        Logging in...
+                      </>
+
+                    ) : successMessage ? (
+
+                      <>
+                        <CheckCircle2 size={15} />
+
+                        Redirecting...
+                      </>
+
+                    ) : (
+
+                      "Login"
+
+                    )}
+
+                  </button>
+
+                </form>
+
+              </div>
+
+            </div>
+
+            {/* =================================================
+                RIGHT SIDE
+                Same visual style as Forget Password
+            ================================================== */}
+
+            <div
+              className="
+                hidden
+                lg:flex
+                flex-col
+                items-center
+                text-center
+              "
+            >
+
+              <div className="max-w-[540px]">
+
+                {/* =================================================
+                    SMALL BRAND
+                ================================================== */}
+
+                <div className="">
+
+                  <span
+                    className="
+                      text-[15px]
+                      font-bold
+                      text-[#4b1a75]
+                    "
+                  >
+                    Jabit
+                  </span>
+
+                  <span
+                    className="
+                      text-[15px]
+                      font-bold
+                      text-[#a900ff]
+                    "
+                  >
+                    soft
+                  </span>
+
+                  <span
+                    className="
+                      text-[8px]
+                      text-[#a900ff]
+                      ml-1
+                    "
+                  >
+                    HR
+                  </span>
+
+                </div>
+
+                {/* =================================================
+                    RIGHT HEADING
+                ================================================== */}
+
+                <h2
+                  className="
+                    text-[24px]
+                    md:text-[27px]
+                    font-bold
+                    text-[#39145c]
+                    leading-8
+                  "
+                >
+                  Your HR Journey Starts Here
+                  <br />
+                  Let's Make Work Better
+                </h2>
+
+                {/* =================================================
+                    IMAGE
+                ================================================== */}
+
+                <div className="flex justify-center my-7">
+
+                  <img
+                    src={loginImage}
+                    alt="Happy people celebrating together"
+                    className="
+                      w-[390px]
+                      h-[260px]
+                      object-contain
+                    "
+                  />
+
+                </div>
+
+                {/* =================================================
+                    DESCRIPTION
+                ================================================== */}
+
+                <h3
+                  className="
+                    text-[17px]
+                    font-bold
+                    text-[#343434]
+                  "
+                >
+                  Simple. Smart. People-Focused.
+                  <br />
+                  Your HRMS, Your Way.
+                </h3>
+
+                {/* =================================================
+                    EXPLORE BUTTON
+                ================================================== */}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    /*
+                     * UI-only button.
+                     * It does NOT affect login/backend logic.
+                     */
+                    console.log("Explore HRMS clicked");
+                  }}
+                  className="
+                    mt-2
+                    px-6
+                    h-[38px]
+                    rounded-full
+                    bg-[#54177d]
+                    hover:bg-[#431264]
+                    text-white
+                    text-[12px]
+                    font-medium
+                    transition
+                  "
+                >
+                  Explore HRMS
+                </button>
+
+                {/* =================================================
+                    FEATURES
+                ================================================== */}
+
+                <div className="flex justify-center gap-7 ">
+
+                  {/* People */}
+
+                  <div className="text-center">
+
+                    <div
+                      className="
+                        w-11
+                        h-11
+                        rounded-full
+                        bg-[#eef4ff]
+                        flex
+                        items-center
+                        justify-center
+                        mx-auto
+                        mb-2
+                      "
+                    >
+
+                      <Users
+                        size={19}
+                        className="text-[#4e7eea]"
+                      />
+
+                    </div>
+
+                    <p
+                      className="
+                        text-[10px]
+                        font-semibold
+                        text-[#526174]
+                      "
+                    >
+                      People
+                    </p>
+
+                  </div>
+
+                  {/* Secure */}
+
+                  <div className="text-center">
+
+                    <div
+                      className="
+                        w-11
+                        h-11
+                        rounded-full
+                        bg-white
+                        flex
+                        items-center
+                        justify-center
+                        mx-auto
+                        mb-2
+                      "
+                    >
+
+                      <LockKeyhole
+                        size={19}
+                        className="text-[#a900ff]"
+                      />
+
+                    </div>
+
+                    <p
+                      className="
+                        text-[10px]
+                        font-semibold
+                        text-[#526174]
+                      "
+                    >
+                      Secure
+                    </p>
+
+                  </div>
+
+                  {/* HR Made Easy */}
+
+                  <div className="text-center">
+
+                    <div
+                      className="
+                        w-11
+                        h-11
+                        rounded-full
+                        bg-white
+                        flex
+                        items-center
+                        justify-center
+                        mx-auto
+                        mb-2
+                      "
+                    >
+
+                      <ShieldCheck
+                        size={19}
+                        className="text-[#36a878]"
+                      />
+
+                    </div>
+
+                    <p
+                      className="
+                        text-[10px]
+                        font-semibold
+                        text-[#526174]
+                      "
+                    >
+                      HR Made Easy
+                    </p>
+
+                  </div>
+
+                </div>
+
+                {/* =================================================
+                    BOTTOM TEXT
+                ================================================== */}
+
+                <div className="mt-10">
+
+                  <h3
+                    className="
+                      text-[18px]
+                      font-semibold
+                      text-[#526174]
+                    "
+                  >
+                    Empowering People. Simplifying HR.
+                  </h3>
+
+                  <p
+                    className="
+                      text-[12px]
+                      text-gray-400
+                      mt-1
+                    "
+                  >
+                    Everything your team needs in one place.
+                  </p>
+
+                  {/* Small dot */}
+
+                  <div
+                    className="
+                      w-2
+                      h-2
+                      bg-[#63a8eb]
+                      rounded-full
+                      mx-auto
+                      mt-7
+                    "
+                  />
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </main>
+
+      {/* =====================================================
+          FOOTER
+      ====================================================== */}
+
+      <footer
+        className="
+          h-[65px]
+          flex
+          items-center
+          justify-center
+          bg-white
+        "
+      >
+
+        <p
+          className="
+            text-[10px]
+            text-[#9aa9bb]
+          "
+        >
+          © Jabit Soft Private Limited | Privacy Policy | Terms of Service
+        </p>
+
+      </footer>
+
     </div>
   );
 }

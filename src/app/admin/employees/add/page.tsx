@@ -15,6 +15,7 @@ import {
 
 import { useDesignations } from "@/hooks/useDesignations";
 import { useCreateEmployee } from "@/hooks/useEmployees";
+import { api } from "@/lib/axios";
 
 /* =========================================================
    TYPES
@@ -107,53 +108,51 @@ export default function AddEmployeePage() {
     fetchAllDepartments();
   }, []);
 
-  const fetchAllDepartments = async () => {
-    try {
-      setLoading(true);
+const fetchAllDepartments = async () => {
+  try {
+    setLoading(true);
+    setError("");
 
-      const response = await fetch(
-        "http://localhost:5000/api/departments"
-      );
+    const response = await api.get("/departments");
 
-      const data = await response.json();
+    const data = response.data;
 
-      console.log("Departments:", data);
+    console.log("Departments:", data);
 
-      if (data.success) {
-        const formattedDepartments: Department[] =
-          data.departments.map(
-            (department: DepartmentApiResponse) => ({
-              id: String(department.id),
-              name:
-                department.name?.trim() ||
-                "Unnamed Department",
-              employees:
-                department.employeeCount ??
-                department.employees ??
-                0,
-            })
-          );
-
-        setDepartments(formattedDepartments);
-      } else {
-        setDepartments([]);
-        setError(
-          data.message ||
-            "Failed to load departments."
+    if (data.success) {
+      const formattedDepartments: Department[] =
+        (data.departments ?? []).map(
+          (department: DepartmentApiResponse) => ({
+            id: String(department.id),
+            name:
+              department.name?.trim() ||
+              "Unnamed Department",
+            employees:
+              department.employeeCount ??
+              department.employees ??
+              0,
+          })
         );
-      }
-    } catch (error) {
-      console.error(
-        "Error fetching departments:",
-        error
-      );
 
+      setDepartments(formattedDepartments);
+    } else {
       setDepartments([]);
-      setError("Failed to load departments.");
-    } finally {
-      setLoading(false);
+      setError(
+        data.message || "Failed to load departments."
+      );
     }
-  };
+  } catch (error) {
+    console.error(
+      "Error fetching departments:",
+      error
+    );
+
+    setDepartments([]);
+    setError("Failed to load departments.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   /* =======================================================
      SUBMIT

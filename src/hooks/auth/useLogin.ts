@@ -50,3 +50,4 @@ export const useCurrentUser = () => {
       !!localStorage.getItem("token"),
   });
 };
+

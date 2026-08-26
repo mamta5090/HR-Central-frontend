@@ -6,6 +6,7 @@ import { getCurrentUser, loginUser } from "@/services/auth.service";
 import type {
   LoginPayload,
   LoginResponse,
+  LoginUser,
 } from "@/types/auth";
 
 type LoginError = {
@@ -42,12 +43,20 @@ export const useLogin = () => {
 };
 
 export const useCurrentUser = () => {
-  return useQuery({
+  return useQuery<
+    LoginUser,
+    AxiosError<LoginError>
+  >({
     queryKey: ["currentUser"],
+
     queryFn: getCurrentUser,
+
     enabled:
       typeof window !== "undefined" &&
       !!localStorage.getItem("token"),
+
+    retry: false,
+
+    refetchOnWindowFocus: false,
   });
 };
-

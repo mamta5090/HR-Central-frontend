@@ -21,6 +21,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useState } from "react";
+import { useCurrentUser } from "@/hooks/auth/useLogin";
 
 function SidebarItem({
   icon,
@@ -108,6 +109,8 @@ function SubMenuItem({
   );
 }
 
+
+
 export default function EmployeeLayout({
   children,
 }: {
@@ -117,6 +120,12 @@ export default function EmployeeLayout({
 
   const [openLeave, setOpenLeave] = useState(true);
   const [openAttendance, setOpenAttendance] = useState(false);
+
+  const {
+  data: currentUser,
+  isLoading: currentUserLoading,
+  isError: currentUserError,
+} = useCurrentUser();
 
   return (
     <div className="min-h-screen bg-[#f6f7f9] text-[#52627a]">
@@ -149,7 +158,7 @@ export default function EmployeeLayout({
 
             <div className="min-w-0">
               <p className="truncate text-[12px] font-medium text-[#26384d]">
-                Hi Mamta Singh
+                Hi  {currentUser?.name || "mamta singh"}
               </p>
 
               <Link

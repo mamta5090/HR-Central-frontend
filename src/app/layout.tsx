@@ -1,17 +1,13 @@
-import type { Metadata } from "next";
 import "./globals.css";
-import QueryProvider from "@/providers/QueryProvider";
+//import QueryProvider from "@/components/providers/QueryProvider";
 
-export const metadata: Metadata = {
-  title: "HRM",
-  description: "HRM Application",
-};
+import QueryProvider from "@/providers/QueryProvider";
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en">
       <body>

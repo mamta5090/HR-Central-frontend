@@ -803,7 +803,7 @@ export default function LoginPage() {
             router.push("/admin");
           } else if (data.user.role === "EMPLOYEE") {
             console.log("Redirecting EMPLOYEE...");
-            router.push("/employee");
+            router.push("/employee/profile");
           }
         }, 1000);
       },

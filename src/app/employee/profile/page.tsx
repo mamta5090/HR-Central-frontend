@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   User,
   BriefcaseBusiness,
@@ -25,6 +25,7 @@ import {
   Building2,
   CircleUserRound,
 } from "lucide-react";
+import { useCurrentUser } from "@/hooks/auth/useLogin";
 
 /* =========================================================
    TYPES
@@ -129,6 +130,8 @@ const initialEducation: Education[] = [
     grade: "",
   },
 ];
+
+
 
 /* =========================================================
    FIELD
@@ -406,6 +409,13 @@ function QuickInfo({
 ========================================================= */
 
 export default function EmployeeProfilePage() {
+
+    const {
+    data: currentUser,
+    isLoading: currentUserLoading,
+    isError: currentUserError,
+  } = useCurrentUser();
+
   const [profile, setProfile] =
     useState<ProfileData>(initialProfile);
 

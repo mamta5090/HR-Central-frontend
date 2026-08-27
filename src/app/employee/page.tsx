@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import {
   CalendarCheck,
   CalendarOff,
@@ -8,10 +9,20 @@ import {
   UserRound,
   ArrowRight,
   Megaphone,
+  ChevronRight,
+  Sparkles,
+  Calendar as CalendarIcon,
 } from "lucide-react";
 
+interface Holiday {
+  date: string;
+  month: string;
+  day: string;
+  title: string;
+}
+
 export default function EmployeeDashboard() {
-  const upcomingHolidays = [
+  const upcomingHolidays: Holiday[] = [
     {
       date: "26",
       month: "JAN",
@@ -39,35 +50,34 @@ export default function EmployeeDashboard() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 bg-slate-50/50 pb-12 antialiased">
       {/* =====================================================
-          WELCOME
+          WELCOME BANNER
       ===================================================== */}
-
-      <section className="rounded-md border border-[#e1e6eb] bg-white px-5 py-5 sm:px-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <section className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-gradient-to-r from-white via-slate-50/50 to-blue-50/30 p-6 shadow-xs">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="mb-1 text-[11px] text-[#8996a8]">
-              Monday, 24 August 2026
-            </p>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                Monday, 24 August 2026
+              </span>
+            </div>
 
-            <h1 className="text-[20px] font-semibold text-[#34465d] sm:text-[21px]">
+            <h1 className="mt-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
               Good Morning, Mamta Singh 👋
             </h1>
 
-            <p className="mt-1 text-[11px] text-[#8290a3]">
-              Welcome back! Here&apos;s what&apos;s happening
-              with your work today.
+            <p className="mt-1 text-xs text-slate-500">
+              Welcome back! Here&apos;s an overview of your work metrics and today&apos;s schedule.
             </p>
           </div>
 
           <button
             type="button"
-            className="flex w-fit items-center gap-2 rounded-[4px] bg-[#3b9eea] px-4 py-2 text-[11px] font-medium text-white transition hover:bg-[#278edb]"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           >
-            <UserRound size={14} />
-
-            View Profile
+            <UserRound className="h-4 w-4" />
+            <span>View Profile</span>
           </button>
         </div>
       </section>
@@ -75,313 +85,295 @@ export default function EmployeeDashboard() {
       {/* =====================================================
           STAT CARDS
       ===================================================== */}
-
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <DashboardCard
-          icon={<CalendarCheck size={19} />}
+          icon={<CalendarCheck className="h-5 w-5" />}
           title="Attendance"
-          value="22"
-          subtitle="Days Present"
-          iconBg="bg-[#eef7ef]"
-          iconColor="text-[#57945e]"
+          value="22 Days"
+          subtitle="Present this month"
+          iconBg="bg-emerald-50"
+          iconColor="text-emerald-600"
+          badgeText="+2 vs last month"
+          badgeColor="text-emerald-700 bg-emerald-100/60"
         />
 
         <DashboardCard
-          icon={<CalendarOff size={19} />}
+          icon={<CalendarOff className="h-5 w-5" />}
           title="Leave Balance"
-          value="12"
-          subtitle="Days Available"
-          iconBg="bg-[#f8f2e8]"
-          iconColor="text-[#a77a32]"
+          value="12 Days"
+          subtitle="Available for use"
+          iconBg="bg-amber-50"
+          iconColor="text-amber-600"
         />
 
         <DashboardCard
-          icon={<Clock3 size={19} />}
+          icon={<Clock3 className="h-5 w-5" />}
           title="Working Hours"
           value="7h 42m"
-          subtitle="Today's Hours"
-          iconBg="bg-[#eef4fa]"
-          iconColor="text-[#4c86b7]"
+          subtitle="Logged today"
+          iconBg="bg-blue-50"
+          iconColor="text-blue-600"
         />
 
         <DashboardCard
-          icon={<BriefcaseBusiness size={19} />}
+          icon={<BriefcaseBusiness className="h-5 w-5" />}
           title="Tasks"
-          value="8"
-          subtitle="Pending Tasks"
-          iconBg="bg-[#f5eeee]"
-          iconColor="text-[#a15e5e]"
+          value="8 Tasks"
+          subtitle="Pending completion"
+          iconBg="bg-purple-50"
+          iconColor="text-purple-600"
         />
       </section>
 
       {/* =====================================================
           ATTENDANCE + PROFILE
       ===================================================== */}
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {/* Attendance Widget */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white shadow-xs xl:col-span-2">
+          <div>
+            <div className="flex flex-col gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Today&apos;s Attendance
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Real-time status tracking for Monday, 24 Aug
+                </p>
+              </div>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {/* Attendance */}
+              <button
+                type="button"
+                className="text-xs font-semibold text-blue-600 transition hover:text-blue-700"
+              >
+                View Logs
+              </button>
+            </div>
 
-        <div className="rounded-md border border-[#dfe5eb] bg-white xl:col-span-2">
-          <div className="flex flex-col gap-2 border-b border-[#edf0f3] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-[13px] font-semibold text-[#40526a]">
-                Today&apos;s Attendance
-              </h2>
+            <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-3">
+              <AttendanceBox
+                title="Check In"
+                value="09:32 AM"
+                status="On Time"
+                statusBadgeClass="bg-emerald-50 text-emerald-700 border-emerald-200"
+              />
 
-              <p className="mt-1 text-[10px] text-[#8b98aa]">
-                Monday, 24 August 2026
-              </p>
+              <AttendanceBox
+                title="Check Out"
+                value="--:--"
+                status="Not Checked Out"
+                statusBadgeClass="bg-slate-100 text-slate-600 border-slate-200"
+              />
+
+              <AttendanceBox
+                title="Working Time"
+                value="7h 42m"
+                status="In Progress"
+                statusBadgeClass="bg-blue-50 text-blue-700 border-blue-200"
+              />
+            </div>
+          </div>
+
+          <div className="m-6 flex flex-col items-start gap-4 rounded-lg border border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="relative flex h-3 w-3">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500"></span>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500">
+                  Current Status
+                </p>
+                <p className="text-xs font-semibold text-slate-800">
+                  Present & Logged In
+                </p>
+              </div>
             </div>
 
             <button
               type="button"
-              className="w-fit text-[10px] font-medium text-[#329ce9]"
-            >
-              View Attendance
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
-            <AttendanceBox
-              title="Check In"
-              value="09:32 AM"
-              status="On Time"
-              statusClass="text-[#4f9560]"
-            />
-
-            <AttendanceBox
-              title="Check Out"
-              value="--:--"
-              status="Not Checked Out"
-              statusClass="text-[#9b8a67]"
-            />
-
-            <AttendanceBox
-              title="Working Time"
-              value="7h 42m"
-              status="In Progress"
-              statusClass="text-[#4b88b5]"
-            />
-          </div>
-
-          <div className="mx-5 mb-5 flex flex-col gap-3 rounded-[4px] bg-[#f8fafc] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-[10px] text-[#8996a8]">
-                Attendance Status
-              </p>
-
-              <p className="mt-1 text-[12px] font-medium text-[#44566d]">
-                Present
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="w-fit rounded-[3px] border border-[#3b9eea] px-4 py-1.5 text-[10px] font-medium text-[#3b9eea] transition hover:bg-[#3b9eea] hover:text-white"
+              className="inline-flex items-center justify-center rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-semibold text-blue-600 shadow-xs transition hover:bg-blue-50 active:bg-blue-100"
             >
               Check Out
             </button>
           </div>
         </div>
 
-        {/* Profile */}
+        {/* Profile Card */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white shadow-xs">
+          <div>
+            <div className="border-b border-slate-100 px-6 py-4">
+              <h2 className="text-sm font-semibold text-slate-900">
+                My Profile
+              </h2>
+            </div>
 
-        <div className="rounded-md border border-[#dfe5eb] bg-white">
-          <div className="border-b border-[#edf0f3] px-5 py-4">
-            <h2 className="text-[13px] font-semibold text-[#40526a]">
-              My Profile
-            </h2>
+            <div className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700 ring-4 ring-blue-50">
+                  MS
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Mamta Singh
+                  </h3>
+                  <p className="text-xs font-medium text-slate-500">
+                    Software Developer
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <ProfileRow label="Employee ID" value="EMP001" />
+                <ProfileRow label="Department" value="Information Tech" />
+                <ProfileRow label="Designation" value="Senior Developer" />
+                <ProfileRow label="Joining Date" value="10 Jan 2025" />
+              </div>
+            </div>
           </div>
 
-          <div className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e9edf3] text-sm font-semibold text-[#53647b]">
-                HM
-              </div>
-
-              <div>
-                <p className="text-[13px] font-semibold text-[#34465d]">
-                  Mamta Singh
-                </p>
-
-                <p className="mt-1 text-[10px] text-[#8996a8]">
-                  Software Developer
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-3">
-              <ProfileRow
-                label="Employee ID"
-                value="EMP001"
-              />
-
-              <ProfileRow
-                label="Department"
-                value="IT"
-              />
-
-              <ProfileRow
-                label="Designation"
-                value="Developer"
-              />
-
-              <ProfileRow
-                label="Joining Date"
-                value="10 Jan 2025"
-              />
-            </div>
-
+          <div className="p-6 pt-0">
             <button
               type="button"
-              className="mt-5 flex w-full items-center justify-center gap-2 border border-[#dbe2e9] py-2 text-[10px] font-medium text-[#4c6179] transition hover:bg-[#f8fafc]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 active:bg-slate-100"
             >
-              View Full Profile
-
-              <ArrowRight size={12} />
+              <span>View Full Profile</span>
+              <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
             </button>
           </div>
         </div>
       </section>
 
       {/* =====================================================
-          LOWER SECTION
+          LOWER SECTION (3 Columns)
       ===================================================== */}
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {/* Leave Summary */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white shadow-xs">
+          <div>
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Leave Summary
+                </h2>
+                <p className="text-xs text-slate-500">Current leave quota</p>
+              </div>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {/* Leave */}
-
-        <div className="rounded-md border border-[#dfe5eb] bg-white">
-          <div className="flex items-center justify-between border-b border-[#edf0f3] px-5 py-4">
-            <div>
-              <h2 className="text-[13px] font-semibold text-[#40526a]">
-                Leave Summary
-              </h2>
-
-              <p className="mt-1 text-[10px] text-[#8996a8]">
-                Current leave balance
-              </p>
+              <button
+                type="button"
+                className="text-xs font-semibold text-blue-600 transition hover:text-blue-700"
+              >
+                Apply Leave
+              </button>
             </div>
 
-            <button
-              type="button"
-              className="text-[10px] text-[#329ce9]"
-            >
-              Apply Leave
-            </button>
-          </div>
+            <div className="space-y-5 p-6">
+              <LeaveProgress
+                title="Casual Leave"
+                used={3}
+                total={6}
+                barColor="bg-blue-500"
+              />
 
-          <div className="space-y-4 p-5">
-            <LeaveProgress
-              title="Casual Leave"
-              used={3}
-              total={6}
-            />
+              <LeaveProgress
+                title="Sick Leave"
+                used={1}
+                total={6}
+                barColor="bg-emerald-500"
+              />
 
-            <LeaveProgress
-              title="Sick Leave"
-              used={1}
-              total={6}
-            />
-
-            <LeaveProgress
-              title="Earned Leave"
-              used={2}
-              total={10}
-            />
+              <LeaveProgress
+                title="Earned Leave"
+                used={2}
+                total={10}
+                barColor="bg-amber-500"
+              />
+            </div>
           </div>
         </div>
 
         {/* Holidays */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white shadow-xs">
+          <div>
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Upcoming Holidays
+                </h2>
+                <p className="text-xs text-slate-500">Calendar 2026</p>
+              </div>
 
-        <div className="rounded-md border border-[#dfe5eb] bg-white">
-          <div className="flex items-center justify-between border-b border-[#edf0f3] px-5 py-4">
-            <div>
-              <h2 className="text-[13px] font-semibold text-[#40526a]">
-                Upcoming Holidays
-              </h2>
-
-              <p className="mt-1 text-[10px] text-[#8996a8]">
-                Holiday calendar 2026
-              </p>
+              <button
+                type="button"
+                className="text-xs font-semibold text-blue-600 transition hover:text-blue-700"
+              >
+                View All
+              </button>
             </div>
 
-            <button
-              type="button"
-              className="text-[10px] text-[#329ce9]"
-            >
-              View All
-            </button>
-          </div>
+            <div className="divide-y divide-slate-100">
+              {upcomingHolidays.map((holiday) => (
+                <div
+                  key={`${holiday.month}-${holiday.date}`}
+                  className="flex items-center gap-4 px-6 py-3.5 transition hover:bg-slate-50/60"
+                >
+                  <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-center">
+                    <span className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                      {holiday.month}
+                    </span>
+                    <span className="text-sm font-bold text-slate-800 leading-none">
+                      {holiday.date}
+                    </span>
+                  </div>
 
-          <div className="divide-y divide-[#f0f2f5]">
-            {upcomingHolidays.map((holiday) => (
-              <div
-                key={`${holiday.month}-${holiday.date}`}
-                className="flex items-center gap-3 px-5 py-3"
-              >
-                <div className="w-[36px] text-center">
-                  <p className="text-[9px] font-medium text-[#8996a8]">
-                    {holiday.month}
-                  </p>
-
-                  <p className="text-[15px] font-semibold text-[#52647a]">
-                    {holiday.date}
-                  </p>
+                  <div className="flex-1 min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-800">
+                      {holiday.title}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-400">
+                      {holiday.day}
+                    </p>
+                  </div>
                 </div>
-
-                <div>
-                  <p className="text-[10px] font-medium text-[#53657c]">
-                    {holiday.title}
-                  </p>
-
-                  <p className="mt-0.5 text-[9px] text-[#9aa5b3]">
-                    {holiday.day}
-                  </p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
         {/* Announcements */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white shadow-xs">
+          <div>
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Announcements
+                </h2>
+                <p className="text-xs text-slate-500">Company updates</p>
+              </div>
 
-        <div className="rounded-md border border-[#dfe5eb] bg-white">
-          <div className="flex items-center justify-between border-b border-[#edf0f3] px-5 py-4">
-            <div>
-              <h2 className="text-[13px] font-semibold text-[#40526a]">
-                Announcements
-              </h2>
-
-              <p className="mt-1 text-[10px] text-[#8996a8]">
-                Latest company updates
-              </p>
+              <Megaphone className="h-4 w-4 text-slate-400" />
             </div>
 
-            <Megaphone
-              size={15}
-              className="text-[#8d9bad]"
-            />
-          </div>
+            <div className="space-y-4 p-6">
+              <Announcement
+                title="Independence Day Holiday"
+                date="20 Aug 2026"
+                description="Office will remain closed on Saturday, 15 August in observance of Independence Day."
+              />
 
-          <div className="space-y-4 p-5">
-            <Announcement
-              title="Independence Day Holiday"
-              date="20 Aug 2026"
-              description="Office will remain closed on 15 August."
-            />
+              <Announcement
+                title="Monthly Town Hall"
+                date="18 Aug 2026"
+                description="Join us for the monthly company-wide sync up at 4:00 PM in the main conference room."
+              />
 
-            <Announcement
-              title="Monthly Town Hall"
-              date="18 Aug 2026"
-              description="Join the monthly company town hall meeting."
-            />
-
-            <Announcement
-              title="Performance Review"
-              date="12 Aug 2026"
-              description="Quarterly performance reviews are now open."
-            />
+              <Announcement
+                title="Performance Review Cycle"
+                date="12 Aug 2026"
+                description="Q3 performance self-evaluations are now open. Please submit by end of month."
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -393,6 +385,17 @@ export default function EmployeeDashboard() {
    COMPONENTS
 ========================================================= */
 
+interface DashboardCardProps {
+  icon: React.ReactNode;
+  title: string;
+  value: string;
+  subtitle: string;
+  iconBg: string;
+  iconColor: string;
+  badgeText?: string;
+  badgeColor?: string;
+}
+
 function DashboardCard({
   icon,
   title,
@@ -400,32 +403,32 @@ function DashboardCard({
   subtitle,
   iconBg,
   iconColor,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  value: string;
-  subtitle: string;
-  iconBg: string;
-  iconColor: string;
-}) {
+  badgeText,
+  badgeColor,
+}: DashboardCardProps) {
   return (
-    <div className="flex items-center justify-between rounded-md border border-[#dfe5eb] bg-white px-5 py-4">
+    <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-slate-300 hover:shadow-md">
       <div>
-        <p className="text-[10px] text-[#8996a8]">
-          {title}
-        </p>
+        <span className="text-xs font-medium text-slate-500">{title}</span>
 
-        <p className="mt-1 text-[21px] font-semibold text-[#40526a]">
-          {value}
-        </p>
+        <div className="mt-1 flex items-baseline gap-2">
+          <span className="text-2xl font-bold tracking-tight text-slate-900">
+            {value}
+          </span>
+          {badgeText && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeColor}`}
+            >
+              {badgeText}
+            </span>
+          )}
+        </div>
 
-        <p className="mt-1 text-[9px] text-[#9aa5b3]">
-          {subtitle}
-        </p>
+        <p className="mt-1 text-[11px] text-slate-400">{subtitle}</p>
       </div>
 
       <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconBg} ${iconColor}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
       >
         {icon}
       </div>
@@ -433,119 +436,105 @@ function DashboardCard({
   );
 }
 
+interface AttendanceBoxProps {
+  title: string;
+  value: string;
+  status: string;
+  statusBadgeClass: string;
+}
+
 function AttendanceBox({
   title,
   value,
   status,
-  statusClass,
-}: {
-  title: string;
-  value: string;
-  status: string;
-  statusClass: string;
-}) {
+  statusBadgeClass,
+}: AttendanceBoxProps) {
   return (
-    <div className="rounded-[4px] border border-[#e6ebf0] p-4">
-      <p className="text-[10px] text-[#8996a8]">
-        {title}
-      </p>
+    <div className="rounded-lg border border-slate-200/70 bg-white p-4 text-center shadow-xs">
+      <p className="text-xs font-medium text-slate-500">{title}</p>
 
-      <p className="mt-2 text-[18px] font-semibold text-[#40526a]">
+      <p className="mt-2 text-xl font-bold tracking-tight text-slate-900">
         {value}
       </p>
 
-      <p className={`mt-1 text-[9px] ${statusClass}`}>
-        {status}
-      </p>
+      <div className="mt-2">
+        <span
+          className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass}`}
+        >
+          {status}
+        </span>
+      </div>
     </div>
   );
 }
 
-function ProfileRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function ProfileRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-[#f0f2f5] pb-2">
-      <span className="text-[9px] text-[#929eae]">
-        {label}
-      </span>
-
-      <span className="text-[10px] font-medium text-[#52647a]">
-        {value}
-      </span>
+    <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 text-xs">
+      <span className="text-slate-500">{label}</span>
+      <span className="font-semibold text-slate-800">{value}</span>
     </div>
   );
+}
+
+interface LeaveProgressProps {
+  title: string;
+  used: number;
+  total: number;
+  barColor?: string;
 }
 
 function LeaveProgress({
   title,
   used,
   total,
-}: {
-  title: string;
-  used: number;
-  total: number;
-}) {
+  barColor = "bg-blue-600",
+}: LeaveProgressProps) {
   const remaining = total - used;
-  const percentage = (used / total) * 100;
+  const percentage = Math.min((used / total) * 100, 100);
 
   return (
     <div>
-      <div className="mb-1 flex justify-between">
-        <span className="text-[10px] text-[#63748a]">
-          {title}
-        </span>
-
-        <span className="text-[9px] text-[#929eae]">
-          {remaining} days left
+      <div className="mb-1.5 flex justify-between text-xs">
+        <span className="font-medium text-slate-700">{title}</span>
+        <span className="font-semibold text-slate-500">
+          {remaining} of {total} days left
         </span>
       </div>
 
-      <div className="h-[5px] overflow-hidden rounded-full bg-[#edf0f3]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
         <div
-          className="h-full rounded-full bg-[#72a9d4]"
-          style={{
-            width: `${percentage}%`,
-          }}
+          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+          style={{ width: `${percentage}%` }}
         />
       </div>
     </div>
   );
 }
 
-function Announcement({
-  title,
-  date,
-  description,
-}: {
+interface AnnouncementProps {
   title: string;
   date: string;
   description: string;
-}) {
+}
+
+function Announcement({ title, date, description }: AnnouncementProps) {
   return (
-    <div className="flex gap-3">
-      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#eef5fa]">
-        <Megaphone
-          size={13}
-          className="text-[#5787ad]"
-        />
+    <div className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3 transition hover:bg-slate-50">
+      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100/60 text-blue-600">
+        <Megaphone className="h-3.5 w-3.5" />
       </div>
 
-      <div className="min-w-0">
-        <p className="text-[10px] font-medium text-[#52647a]">
-          {title}
-        </p>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="truncate text-xs font-semibold text-slate-800">
+            {title}
+          </h4>
+          <span className="shrink-0 text-[10px] text-slate-400">{date}</span>
+        </div>
 
-        <p className="mt-1 text-[9px] leading-4 text-[#929eae]">
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500 line-clamp-2">
           {description}
-        </p>
-
-        <p className="mt-1 text-[8px] text-[#a0a9b5]">
-          {date}
         </p>
       </div>
     </div>

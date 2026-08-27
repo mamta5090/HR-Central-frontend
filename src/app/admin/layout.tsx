@@ -12,6 +12,9 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeft,
+  CalendarDays,
+  FileText,
+  Wallet,
 } from "lucide-react";
 
 /* =========================================================
@@ -219,6 +222,33 @@ export default function DashboardLayout({
                   href="/admin/designations"
                   active={isActive("/admin/designations")}
                 />
+
+                {/* Leave Types */}
+
+                <SidebarItem
+                  icon={<CalendarDays size={17} />}
+                  label="Leave Types"
+                  href="/admin/leave-types"
+                  active={isActive("/admin/leave-types")}
+                />
+
+                {/* Leave Policies */}
+
+                <SidebarItem
+                  icon={<FileText size={17} />}
+                  label="Leave Policies"
+                  href="/admin/leave-policies"
+                  active={isActive("/admin/leave-policies")}
+                />
+
+                {/* Leave Balances */}
+
+                <SidebarItem
+                  icon={<Wallet size={17} />}
+                  label="Leave Balances"
+                  href="/admin/leave-balances"
+                  active={isActive("/admin/leave-balances")}
+                />
               </nav>
             </div>
 
@@ -345,6 +375,15 @@ export default function DashboardLayout({
 
                 {pathname === "/admin/employees/add" &&
                   "Add Employee"}
+
+                {pathname === "/admin/leave-types" &&
+                  "Leave Types"}
+
+                {pathname === "/admin/leave-policies" &&
+                  "Leave Policies"}
+
+                {pathname === "/admin/leave-balances" &&
+                  "Leave Balances"}
               </h2>
             </div>
 

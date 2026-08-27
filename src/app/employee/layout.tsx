@@ -15,7 +15,7 @@ import {
   CircleHelp,
   GitBranch,
   ChevronDown,
-  ChevronUp,
+  ChevronRight,
   Bell,
   Power,
   Settings,
@@ -23,64 +23,62 @@ import {
 import { useState } from "react";
 import { useCurrentUser } from "@/hooks/auth/useLogin";
 
+interface SidebarItemProps {
+  icon: React.ReactNode;
+  label: string;
+  href?: string;
+  active?: boolean;
+  hasArrow?: boolean;
+  isOpen?: boolean;
+  onClick?: () => void;
+}
+
 function SidebarItem({
   icon,
   label,
   href,
   active,
   hasArrow = false,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  href?: string;
-  active?: boolean;
-  hasArrow?: boolean;
-}) {
+  isOpen = false,
+  onClick,
+}: SidebarItemProps) {
   const content = (
     <>
       <span
-        className={
-          active ? "text-[#3b9eea]" : "text-[#7d8b9d]"
-        }
+        className={`transition-colors duration-150 ${
+          active ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"
+        }`}
       >
         {icon}
       </span>
-
-      <span>{label}</span>
-
+      <span className="flex-1 text-left">{label}</span>
       {hasArrow && (
-        <ChevronDown
-          size={12}
-          className="ml-auto text-[#8d9bad]"
+        <ChevronRight
+          size={14}
+          className={`text-slate-400 transition-transform duration-200 ${
+            isOpen ? "rotate-90 text-slate-600" : ""
+          }`}
         />
       )}
     </>
   );
 
+  const baseClasses = `group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-150 ${
+    active
+      ? "bg-blue-50 text-blue-600 font-semibold"
+      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+  }`;
+
   if (!href) {
     return (
-      <button
-        type="button"
-        className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[11px] transition ${
-          active
-            ? "bg-[#f1f7fb] font-medium text-[#3b9eea]"
-            : "text-[#56677e] hover:bg-[#f6f8fb]"
-        }`}
-      >
+      <button type="button" onClick={onClick} className={baseClasses}>
         {content}
       </button>
     );
   }
 
   return (
-    <Link
-      href={href}
-      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[11px] transition ${
-        active
-          ? "bg-[#f1f7fb] font-medium text-[#3b9eea]"
-          : "text-[#56677e] hover:bg-[#f6f8fb]"
-      }`}
-    >
+    <Link href={href} className={baseClasses}>
       {content}
     </Link>
   );
@@ -98,18 +96,16 @@ function SubMenuItem({
   return (
     <Link
       href={href}
-      className={`block w-full px-5 py-2 text-left text-[10px] transition ${
+      className={`block w-full rounded-md px-3 py-1.5 text-xs transition-colors duration-150 ${
         active
-          ? "font-medium text-[#3b9eea]"
-          : "text-[#64758b] hover:bg-[#f5f8fb]"
+          ? "font-semibold text-blue-600 bg-blue-50/50"
+          : "text-slate-500 hover:bg-slate-100/60 hover:text-slate-900"
       }`}
     >
       {label}
     </Link>
   );
 }
-
-
 
 export default function EmployeeLayout({
   children,
@@ -121,295 +117,249 @@ export default function EmployeeLayout({
   const [openLeave, setOpenLeave] = useState(true);
   const [openAttendance, setOpenAttendance] = useState(false);
 
-  const {
-  data: currentUser,
-  isLoading: currentUserLoading,
-  isError: currentUserError,
-} = useCurrentUser();
+  const { data: currentUser } = useCurrentUser();
+
+  // Helper to extract user initials cleanly
+  const userName = currentUser?.name || "Mamta Singh";
+  const userInitials = userName
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#f6f7f9] text-[#52627a]">
+    <div className="min-h-screen bg-slate-50 text-slate-800 antialiased">
       {/* =====================================================
           SIDEBAR
       ===================================================== */}
-
-      <aside className="fixed left-0 top-0 z-40 hidden h-screen w-[220px] border-r border-[#e4e8ee] bg-white lg:block">
-        {/* Logo */}
-
-        <div className="flex h-[64px] items-center justify-center border-b border-[#eef1f4]">
-          <div className="text-center">
-            <div className="text-[20px] font-bold tracking-[2px] text-[#27384c]">
+      <aside className="fixed left-0 top-0 z-40 hidden h-screen w-64 border-r border-slate-200/80 bg-white lg:block">
+        {/* Company Logo Header */}
+        <div className="flex h-16 items-center border-b border-slate-100 px-6">
+          <Link href="/employee" className="flex flex-col">
+            <span className="text-lg font-bold tracking-wider text-slate-900">
               JABIT
-            </div>
-
-            <div className="-mt-1 text-[6px] tracking-[1.5px] text-[#8995a6]">
+            </span>
+            <span className="text-[9px] font-semibold tracking-widest text-slate-400">
               SOFT PRIVATE LIMITED
-            </div>
-          </div>
+            </span>
+          </Link>
         </div>
 
-        {/* Employee */}
-
-        <div className="border-b border-[#edf0f3] px-4 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e9edf3] text-[11px] font-semibold text-[#53647b]">
-              HA
+        {/* User Profile Card */}
+        <div className="border-b border-slate-100 p-4">
+          <div className="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+              {userInitials}
             </div>
 
-            <div className="min-w-0">
-              <p className="truncate text-[12px] font-medium text-[#26384d]">
-                Hi  {currentUser?.name || "mamta singh"}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-slate-900">
+                Hi, {userName}
               </p>
-
               <Link
                 href="/employee/profile"
-                className="text-[9px] text-[#607089] hover:text-[#3b9eea]"
+                className="text-[11px] text-slate-500 hover:text-blue-600 transition-colors"
               >
-                View My Info
+                View Profile
               </Link>
             </div>
 
-            <Settings
-              size={14}
-              className="ml-auto shrink-0 text-[#98a5b6]"
-            />
+            <Link
+              href="/employee/settings"
+              className="text-slate-400 hover:text-slate-600 transition-colors"
+              aria-label="Settings"
+            >
+              <Settings size={15} />
+            </Link>
           </div>
         </div>
 
-        {/* Navigation */}
-
-        <nav className="py-4">
+        {/* Navigation Section */}
+        <nav className="space-y-1 overflow-y-auto p-3 h-[calc(100vh-140px)]">
           <SidebarItem
-            icon={<Home size={16} />}
+            icon={<Home size={17} />}
             label="Home"
             href="/employee"
             active={pathname === "/employee"}
           />
 
           <SidebarItem
-            icon={<Radio size={16} />}
+            icon={<Radio size={17} />}
             label="Engage"
             href="/employee/engage"
             active={pathname.startsWith("/employee/engage")}
           />
 
           <SidebarItem
-            icon={<Grid2X2 size={16} />}
+            icon={<Grid2X2 size={17} />}
             label="My Worklife"
             hasArrow
           />
 
           <SidebarItem
-            icon={<ClipboardList size={16} />}
-            label="To do"
+            icon={<ClipboardList size={17} />}
+            label="To Do"
             hasArrow
           />
 
           <SidebarItem
-            icon={<WalletCards size={16} />}
+            icon={<WalletCards size={17} />}
             label="Salary"
             hasArrow
           />
 
-          {/* Leave */}
-
+          {/* Leave Accordion */}
           <div>
-            <button
-              type="button"
+            <SidebarItem
+              icon={<CalendarDays size={17} />}
+              label="Leave"
+              hasArrow
+              isOpen={openLeave}
+              active={pathname.startsWith("/employee/leave")}
               onClick={() => setOpenLeave((prev) => !prev)}
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[11px] text-[#56677e] hover:bg-[#f6f8fb]"
-            >
-              <CalendarDays size={16} />
-
-              <span>Leave</span>
-
-              <span className="ml-auto">
-                {openLeave ? (
-                  <ChevronUp size={13} />
-                ) : (
-                  <ChevronDown size={13} />
-                )}
-              </span>
-            </button>
+            />
 
             {openLeave && (
-              <div className="ml-[28px] border-l border-[#e6eaf0]">
+              <div className="ml-7 mt-1 space-y-0.5 border-l border-slate-200 pl-3">
                 <SubMenuItem
                   label="Leave Apply"
                   href="/employee/leave/leaveApply"
                   active={pathname === "/employee/leave/leaveApply"}
                 />
-
                 <SubMenuItem
                   label="Leave Balances"
                   href="/employee/leave/leaveBalance"
                   active={pathname === "/employee/leave/leaveBalance"}
                 />
-
                 <SubMenuItem
                   label="Leave Calendar"
-                  href="/employee/leave/calendar"
-                  active={pathname === "/employee/leave/calendar"}
+                  href="/employee/leave/leaveCalender"
+                  active={pathname === "/employee/leave/leaveCalender"}
                 />
-
                 <SubMenuItem
                   label="Holiday Calendar"
-                  href="/employee/holidays"
-                  active={pathname === "/employee/holidays"}
+                  href="/employee/leave/holidayCalender"
+                  active={pathname === "/employee/leave/holidayCalender"}
                 />
               </div>
             )}
           </div>
 
-          {/* Attendance */}
-
+          {/* Attendance Accordion */}
           <div>
-            <button
-              type="button"
-              onClick={() =>
-                setOpenAttendance((prev) => !prev)
-              }
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[11px] text-[#56677e] hover:bg-[#f6f8fb]"
-            >
-              <Clock3 size={16} />
-
-              <span>Attendance</span>
-
-              <span className="ml-auto">
-                {openAttendance ? (
-                  <ChevronUp size={13} />
-                ) : (
-                  <ChevronDown size={13} />
-                )}
-              </span>
-            </button>
+            <SidebarItem
+              icon={<Clock3 size={17} />}
+              label="Attendance"
+              hasArrow
+              isOpen={openAttendance}
+              active={pathname.startsWith("/employee/attendance")}
+              onClick={() => setOpenAttendance((prev) => !prev)}
+            />
 
             {openAttendance && (
-              <div className="ml-[28px] border-l border-[#e6eaf0]">
+              <div className="ml-7 mt-1 space-y-0.5 border-l border-slate-200 pl-3">
                 <SubMenuItem
                   label="My Attendance"
                   href="/employee/attendance"
                   active={pathname === "/employee/attendance"}
                 />
-
                 <SubMenuItem
                   label="Attendance Calendar"
                   href="/employee/attendance/calendar"
-                  active={
-                    pathname ===
-                    "/employee/attendance/calendar"
-                  }
+                  active={pathname === "/employee/attendance/calendar"}
                 />
               </div>
             )}
           </div>
 
           <SidebarItem
-            icon={<FileText size={16} />}
+            icon={<FileText size={17} />}
             label="Document Center"
             href="/employee/documents"
-            active={pathname.startsWith(
-              "/employee/documents"
-            )}
+            active={pathname.startsWith("/employee/documents")}
           />
 
           <SidebarItem
-            icon={<Users size={16} />}
+            icon={<Users size={17} />}
             label="People"
             href="/employee/people"
             active={pathname.startsWith("/employee/people")}
           />
 
           <SidebarItem
-            icon={<CircleHelp size={16} />}
+            icon={<CircleHelp size={17} />}
             label="Helpdesk"
             href="/employee/helpdesk"
-            active={pathname.startsWith(
-              "/employee/helpdesk"
-            )}
+            active={pathname.startsWith("/employee/helpdesk")}
           />
 
           <SidebarItem
-            icon={<GitBranch size={16} />}
+            icon={<GitBranch size={17} />}
             label="Workflow Delegates"
             href="/employee/workflow"
-            active={pathname.startsWith(
-              "/employee/workflow"
-            )}
+            active={pathname.startsWith("/employee/workflow")}
           />
         </nav>
       </aside>
 
       {/* =====================================================
-          MAIN
+          MAIN CONTENT AREA
       ===================================================== */}
-
-      <main className="min-h-screen lg:ml-[220px]">
-        {/* HEADER */}
-
-        <header className="sticky top-0 z-30 flex h-[64px] items-center justify-between border-b border-[#e5e9ee] bg-white px-4 sm:px-6 lg:px-7">
+      <div className="flex flex-1 flex-col lg:pl-64">
+        {/* Sticky Header */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e7f4f5]">
-              <Home
-                size={15}
-                className="text-[#3e8290]"
-              />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <Home size={16} />
             </div>
 
             <div>
-              <p className="text-[13px] font-medium text-[#354860]">
-                Employee Dashboard
-              </p>
-
-              <p className="hidden text-[9px] text-[#9aa5b3] sm:block">
-                Manage your work and attendance
+              <h1 className="text-sm font-semibold text-slate-900">
+                Employee Portal
+              </h1>
+              <p className="hidden text-xs text-slate-500 sm:block">
+                Manage your daily tasks, leaves, and attendance
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-5">
+          {/* Quick Controls */}
+          <div className="flex items-center gap-4">
             <button
               type="button"
-              className="hidden text-[11px] text-[#607089] sm:block"
+              className="hidden items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 sm:flex"
             >
               Quick Links
-              <ChevronDown
-                size={12}
-                className="ml-1 inline-block"
-              />
+              <ChevronDown size={14} className="text-slate-400" />
             </button>
 
+            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+
+            {/* Notification Bell */}
             <button
               type="button"
-              className="relative"
               aria-label="Notifications"
+              className="relative rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
             >
-              <Bell
-                size={17}
-                className="text-[#8c9aad]"
-              />
-
-              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#e85c5c]" />
+              <Bell size={18} />
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
             </button>
 
+            {/* Logout Action */}
             <button
               type="button"
               aria-label="Logout"
+              className="rounded-full p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
             >
-              <Power
-                size={17}
-                className="text-[#8c9aad]"
-              />
+              <Power size={18} />
             </button>
           </div>
         </header>
 
-        {/* PAGE */}
-
-        <div className="p-4 sm:p-5 lg:p-6">
-          {children}
-        </div>
-      </main>
+        {/* Page Body Injection */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
     </div>
   );
 }

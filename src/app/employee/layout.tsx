@@ -228,6 +228,11 @@ export default function EmployeeLayout({
                   active={pathname === "/employee/leave/leaveApply"}
                 />
                 <SubMenuItem
+                  label="My Requests"
+                  href="/employee/leave/myRequests"
+                  active={pathname === "/employee/leave/myRequests"}
+                />
+                <SubMenuItem
                   label="Leave Balances"
                   href="/employee/leave/leaveBalance"
                   active={pathname === "/employee/leave/leaveBalance"}

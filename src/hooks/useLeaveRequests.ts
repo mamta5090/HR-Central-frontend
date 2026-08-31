@@ -9,6 +9,7 @@ import {
 import {
   applyLeave,
   getMyLeaveRequests,
+  getAllLeaveRequests,
   cancelLeaveRequest,
 } from "@/services/leaveRequest.service";
 
@@ -24,6 +25,13 @@ export const useMyLeaveRequests = () => {
   return useQuery({
     queryKey: leaveRequestKeys.mine(),
     queryFn: getMyLeaveRequests,
+  });
+};
+
+export const useAllLeaveRequests = () => {
+  return useQuery({
+    queryKey: [...leaveRequestKeys.all, "all"],
+    queryFn: getAllLeaveRequests,
   });
 };
 

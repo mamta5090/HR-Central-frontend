@@ -10,9 +10,10 @@ import {
   X,
   FileText,
   Info,
+  Loader2,
 } from "lucide-react";
-import { useActiveLeaveTypes, useLeaveTypes } from "@/hooks/useLeaveTypes";
-import { useApplyLeave } from "@/hooks/useLeaveRequests";
+import { useActiveLeaveTypes } from "@/hooks/useLeaveTypes";
+import { useApplyLeave, useMyLeaveRequests } from "@/hooks/useLeaveRequests";
 import { useMyLeaveBalances } from "@/hooks/useLeaveBalances";
 import type { LeaveType } from "@/types/leave";
 import type { LeaveSession } from "@/types/leaveRequest";
@@ -39,15 +40,10 @@ export default function LeaveApplyPage() {
   const [ccList, setCcList] = useState<string[]>([]);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
 
-  const { data: myBalances = [] } = useMyLeaveBalances();
-
-  const {
-    data: leaveTypes = [],
+  const { data: myBalances = [] } = useMyLeaveBalances();  const { data: leaveTypes = [],
     isLoading: leaveTypesLoading,
     isError: leaveTypesError,
   } = useActiveLeaveTypes();
-
-  const { data: allLeaveTypes = [] } = useLeaveTypes();
 
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
@@ -62,9 +58,9 @@ export default function LeaveApplyPage() {
 
   // Find the selected leave type to check allowHalfDay
   const selectedLeaveTypeInfo = useMemo(() => {
-    if (!form.leaveType || !allLeaveTypes.length) return null;
-    return allLeaveTypes.find((t: LeaveType) => t.id === form.leaveType) || null;
-  }, [form.leaveType, allLeaveTypes]);
+    if (!form.leaveType || !leaveTypes.length) return null;
+    return leaveTypes.find((t: LeaveType) => t.id === form.leaveType) || null;
+  }, [form.leaveType, leaveTypes]);
 
   const allowHalfDay = selectedLeaveTypeInfo?.allowHalfDay ?? false;
 
@@ -151,7 +147,7 @@ export default function LeaveApplyPage() {
       return;
     }
 
-    const selectedLeaveType = allLeaveTypes.find(
+    const selectedLeaveType = leaveTypes.find(
       (t: LeaveType) => t.id === form.leaveType
     );
 
@@ -239,17 +235,11 @@ export default function LeaveApplyPage() {
         )}
 
         {activeTab === "Pending" && (
-          <EmptyState
-            title="No Pending Requests"
-            description="You currently have no pending leave requests awaiting approval."
-          />
+          <PendingRequestsSection />
         )}
 
         {activeTab === "History" && (
-          <EmptyState
-            title="No Past History"
-            description="Your historical leave applications and records will appear here."
-          />
+          <HistoryRequestsSection />
         )}
       </main>
     </div>
@@ -630,6 +620,187 @@ function LeaveApplicationForm({
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/* =========================================================
+   PENDING REQUESTS SECTION
+========================================================= */
+
+function PendingRequestsSection() {
+  const { data: allRequests = [], isLoading } = useMyLeaveRequests();
+
+  // Show only pending for Pending tab
+  const pendingOnly = allRequests.filter((r) => r.status === "PENDING");
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+  };
+
+  const STATUS_MAP: Record<string, { bg: string; text: string; dot: string; label: string }> = {
+    PENDING: { bg: "bg-yellow-50", text: "text-yellow-700", dot: "bg-yellow-500", label: "Pending" },
+    APPROVED: { bg: "bg-green-50", text: "text-green-700", dot: "bg-green-500", label: "Approved" },
+    REJECTED: { bg: "bg-red-50", text: "text-red-600", dot: "bg-red-500", label: "Rejected" },
+    CANCELLED: { bg: "bg-gray-100", text: "text-gray-500", dot: "bg-gray-400", label: "Cancelled" },
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-6 py-4">
+        <h1 className="text-base font-semibold text-slate-900">My Leave Requests</h1>
+        <p className="text-xs text-slate-500">Track status of your leave applications.</p>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+          <span className="ml-2 text-xs text-slate-500">Loading…</span>
+        </div>
+      ) : pendingOnly.length === 0 ? (
+        <div className="flex min-h-[250px] flex-col items-center justify-center p-8">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+            <CalendarDays className="h-6 w-6" />
+          </div>
+          <h3 className="mt-4 text-sm font-semibold text-slate-800">No Pending Requests</h3>
+          <p className="mt-1 max-w-xs text-center text-xs text-slate-500">You currently have no pending leave requests awaiting approval.</p>
+        </div>
+      ) : (
+        <>
+          {/* Table Header */}
+          <div className="hidden grid-cols-[2fr_1.5fr_1fr_1fr_1fr_1fr] gap-3 bg-slate-50 px-6 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:grid">
+            <span>Leave Type</span>
+            <span>Date</span>
+            <span>Days</span>
+            <span>Reason</span>
+            <span>Status</span>
+            <span>Contact</span>
+          </div>
+
+          {/* Table Body */}
+          <div className="divide-y divide-slate-100">
+            {pendingOnly.map((req) => (
+              <div key={req.id} className="grid grid-cols-1 gap-2 px-6 py-4 sm:grid-cols-[2fr_1.5fr_1fr_1fr_1fr_1fr] sm:items-center sm:gap-3">
+                {/* Leave Type */}
+                <div>
+                  <p className="text-xs font-semibold text-slate-800">{req.leaveType?.name || "Leave"}</p>
+                  <p className="text-[10px] text-slate-400">{req.leaveType?.code}</p>
+                </div>
+
+                {/* Date */}
+                <div className="text-xs text-slate-600">
+                  {formatDate(req.fromDate)}
+                  {req.fromDate !== req.toDate && <> – {formatDate(req.toDate)}</>}
+                </div>
+
+                {/* Days */}
+                <div className="text-xs text-slate-600">{req.totalDays} {Number(req.totalDays) === 1 ? "day" : "days"}</div>
+
+                {/* Reason */}
+                <div className="text-xs text-slate-500 line-clamp-1">{req.reason}</div>
+
+                {/* Status */}
+                <div>
+                  {(() => {
+                    const s = STATUS_MAP[req.status] || STATUS_MAP.PENDING;
+                    return (
+                      <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-semibold ${s.bg} ${s.text}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+                        {s.label}
+                      </span>
+                    );
+                  })()}
+                </div>
+
+                {/* Contact */}
+                <div className="text-xs text-slate-500">{req.contactDetails || "—"}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* =========================================================
+   HISTORY REQUESTS SECTION
+========================================================= */
+
+function HistoryRequestsSection() {
+  const { data: allRequests = [], isLoading } = useMyLeaveRequests();
+
+  const historyRequests = allRequests.filter((r) => r.status !== "PENDING");
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+  };
+
+  const STATUS_MAP: Record<string, { bg: string; text: string; dot: string; label: string }> = {
+    PENDING: { bg: "bg-yellow-50", text: "text-yellow-700", dot: "bg-yellow-500", label: "Pending" },
+    APPROVED: { bg: "bg-green-50", text: "text-green-700", dot: "bg-green-500", label: "Approved" },
+    REJECTED: { bg: "bg-red-50", text: "text-red-600", dot: "bg-red-500", label: "Rejected" },
+    CANCELLED: { bg: "bg-gray-100", text: "text-gray-500", dot: "bg-gray-400", label: "Cancelled" },
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-6 py-4">
+        <h1 className="text-base font-semibold text-slate-900">Leave History</h1>
+        <p className="text-xs text-slate-500">Your past leave applications and their outcomes.</p>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+          <span className="ml-2 text-xs text-slate-500">Loading…</span>
+        </div>
+      ) : historyRequests.length === 0 ? (
+        <div className="flex min-h-[250px] flex-col items-center justify-center p-8">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+            <CalendarDays className="h-6 w-6" />
+          </div>
+          <h3 className="mt-4 text-sm font-semibold text-slate-800">No Past History</h3>
+          <p className="mt-1 max-w-xs text-center text-xs text-slate-500">Your historical leave applications and records will appear here.</p>
+        </div>
+      ) : (
+        <>
+          <div className="hidden grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-3 bg-slate-50 px-6 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:grid">
+            <span>Leave Type</span>
+            <span>Date</span>
+            <span>Days</span>
+            <span>Reason</span>
+            <span>Status</span>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {historyRequests.map((req) => (
+              <div key={req.id} className="grid grid-cols-1 gap-2 px-6 py-4 sm:grid-cols-[2fr_1.5fr_1fr_1fr_1fr] sm:items-center sm:gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-slate-800">{req.leaveType?.name || "Leave"}</p>
+                  <p className="text-[10px] text-slate-400">{req.leaveType?.code}</p>
+                </div>
+                <div className="text-xs text-slate-600">
+                  {formatDate(req.fromDate)}
+                  {req.fromDate !== req.toDate && <> – {formatDate(req.toDate)}</>}
+                </div>
+                <div className="text-xs text-slate-600">{req.totalDays} {Number(req.totalDays) === 1 ? "day" : "days"}</div>
+                <div className="text-xs text-slate-500 line-clamp-1">{req.reason}</div>
+                <div>
+                  {(() => {
+                    const s = STATUS_MAP[req.status] || STATUS_MAP.PENDING;
+                    return (
+                      <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-semibold ${s.bg} ${s.text}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+                        {s.label}
+                      </span>
+                    );
+                  })()}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

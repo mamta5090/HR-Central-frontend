@@ -34,6 +34,13 @@ export const getMyLeaveRequests = async (): Promise<LeaveRequest[]> => {
   return response.data.data || [];
 };
 
+export const getAllLeaveRequests = async (): Promise<LeaveRequest[]> => {
+  const response = await api.get<LeaveRequestsResponse>(
+    "/leave/requests"
+  );
+  return response.data.data || [];
+};
+
 export const cancelLeaveRequest = async (
   id: string
 ): Promise<LeaveRequest> => {

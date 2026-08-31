@@ -13,15 +13,19 @@ import {
   Check,
   X,
   FolderOpen,
+  Loader2,
 } from "lucide-react";
+import { useAllLeaveRequests } from "@/hooks/useLeaveRequests";
+import { LeaveRequestStatus } from "@/types/leaveRequest";
 
 /* =========================================================
    TYPES
 ========================================================= */
 
-type LeaveStatus = "Pending" | "Approved" | "Rejected";
+type LeaveStatus = "Pending" | "Approved" | "Rejected" | "Cancelled";
 
-type LeaveRequest = {
+type LeaveDisplay = {
+  id: string;
   name: string;
   initials: string;
   type: string;
@@ -39,71 +43,24 @@ type Employee = {
    DATA
 ========================================================= */
 
-const leaveRequests: LeaveRequest[] = [
-  {
-    name: "Brooklyn Simmons",
-    initials: "BS",
-    type: "Annual",
-    date: "20 - 22 Jan",
-    status: "Pending",
-  },
-  {
-    name: "Dianne Russell",
-    initials: "DR",
-    type: "Sick",
-    date: "18 Jan",
-    status: "Pending",
-  },
-  {
-    name: "Leslie Alexander",
-    initials: "LA",
-    type: "Sick",
-    date: "18 Jan",
-    status: "Pending",
-  },
-  {
-    name: "Floyd Miles",
-    initials: "FM",
-    type: "Annual",
-    date: "12-17 Feb",
-    status: "Pending",
-  },
-  {
-    name: "Cameron Williamson",
-    initials: "CW",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Approved",
-  },
-  {
-    name: "Devon Lane",
-    initials: "DL",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Rejected",
-  },
-  {
-    name: "Albert Flores",
-    initials: "AF",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Approved",
-  },
-  {
-    name: "Bailey Wong",
-    initials: "BW",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Approved",
-  },
-  {
-    name: "Courtney Henry",
-    initials: "CH",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Rejected",
-  },
-];
+const mapStatus = (s: LeaveRequestStatus): LeaveStatus => {
+  switch (s) {
+    case "APPROVED": return "Approved";
+    case "REJECTED": return "Rejected";
+    case "CANCELLED": return "Rejected";
+    default: return "Pending";
+  }
+};
+
+const formatDateRange = (from: string, to: string) => {
+  const d1 = new Date(from);
+  const d2 = new Date(to);
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  if (d1.getTime() === d2.getTime()) {
+    return d1.toLocaleDateString("en-US", opts);
+  }
+  return `${d1.toLocaleDateString("en-US", opts)} - ${d2.toLocaleDateString("en-US", opts)}`;
+};
 
 const employees: Employee[] = [
   {
@@ -144,6 +101,21 @@ const employees: Employee[] = [
 
 export default function DashboardPage() {
   const [activeStatus, setActiveStatus] = useState("On Leave");
+  const { data: allRequests, isLoading } = useAllLeaveRequests();
+
+  const leaveRequests: LeaveDisplay[] = (allRequests || []).map((r) => ({
+    id: r.id,
+    name: r.employee?.name || "Unknown",
+    initials: (r.employee?.name || "UN")
+      .split(" ")
+      .map((n: string) => n[0])
+      .join("")
+      .substring(0, 2)
+      .toUpperCase(),
+    type: r.leaveType?.name || "Leave",
+    date: formatDateRange(r.fromDate, r.toDate),
+    status: mapStatus(r.status),
+  }));
 
   return (
     <div className="p-5 sm:p-7 lg:p-8">
@@ -163,10 +135,10 @@ export default function DashboardPage() {
         <StatsCard
           icon={<CalendarCheck size={17} />}
           title="Leave Requests"
-          value="5"
-          badge="28% from last month"
+          value={isLoading ? "—" : String(leaveRequests.filter((r) => r.status === "Pending" || r.status === "Approved" || r.status === "Rejected").length)}
+          badge="pending requests"
           badgeType="danger"
-          footer="2 Fewer Request"
+          footer={`${leaveRequests.length} Total Requests`}
           action
         />
 
@@ -212,9 +184,19 @@ export default function DashboardPage() {
           {/* TABLE */}
 
           <div>
-            {leaveRequests.map((request, index) => (
+            {isLoading ? (
+              <div className="flex items-center justify-center py-10">
+                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+                <span className="ml-2 text-xs text-gray-500">Loading leave requests…</span>
+              </div>
+            ) : leaveRequests.length === 0 ? (
+              <div className="py-10 text-center text-xs text-gray-400">
+                No leave requests found.
+              </div>
+            ) : (
+            leaveRequests.map((request, index) => (
               <div
-                key={request.name}
+                key={request.id}
                 className={`
                   grid
                   grid-cols-1
@@ -291,7 +273,8 @@ export default function DashboardPage() {
                   )}
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </section>
 
@@ -535,16 +518,18 @@ function StatusBadge({
 }: {
   status: LeaveStatus;
 }) {
-  const styles = {
+  const styles: Record<LeaveStatus, string> = {
     Pending: "bg-yellow-50 text-yellow-600",
     Approved: "bg-green-50 text-green-600",
     Rejected: "bg-red-50 text-red-500",
+    Cancelled: "bg-gray-100 text-gray-500",
   };
 
-  const dots = {
+  const dots: Record<LeaveStatus, string> = {
     Pending: "bg-yellow-500",
     Approved: "bg-green-500",
     Rejected: "bg-red-500",
+    Cancelled: "bg-gray-400",
   };
 
   return (

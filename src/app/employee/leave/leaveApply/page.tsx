@@ -1,19 +1,27 @@
 "use client";
 
-import { useState, ChangeEvent } from "react";
-import Link from "next/link";
+import { useState, useMemo, ChangeEvent } from "react";
+import { AxiosError } from "axios";
 import {
   CalendarDays,
-  Calendar,
   UserRound,
   Plus,
   Paperclip,
   X,
   FileText,
   Info,
-  ChevronDown,
 } from "lucide-react";
 import { useActiveLeaveTypes, useLeaveTypes } from "@/hooks/useLeaveTypes";
+import { useApplyLeave } from "@/hooks/useLeaveRequests";
+import { useMyLeaveBalances } from "@/hooks/useLeaveBalances";
+import type { LeaveType } from "@/types/leave";
+import type { LeaveSession } from "@/types/leaveRequest";
+
+const SESSION_OPTIONS: { value: LeaveSession; label: string }[] = [
+  { value: "FULL_DAY", label: "Full Day" },
+  { value: "FIRST_HALF", label: "First Half (Morning)" },
+  { value: "SECOND_HALF", label: "Second Half (Afternoon)" },
+];
 
 export default function LeaveApplyPage() {
   const [activeTab, setActiveTab] = useState<"Apply" | "Pending" | "History">("Apply");
@@ -21,9 +29,9 @@ export default function LeaveApplyPage() {
   const [form, setForm] = useState({
     leaveType: "",
     fromDate: "",
-    fromSession: "Session 1",
+    fromSession: "FULL_DAY",
     toDate: "",
-    toSession: "Session 2",
+    toSession: "FULL_DAY",
     contact: "",
     reason: "",
   });
@@ -31,10 +39,64 @@ export default function LeaveApplyPage() {
   const [ccList, setCcList] = useState<string[]>([]);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
 
+  const { data: myBalances = [] } = useMyLeaveBalances();
+
+  const {
+    data: leaveTypes = [],
+    isLoading: leaveTypesLoading,
+    isError: leaveTypesError,
+  } = useActiveLeaveTypes();
+
+  const { data: allLeaveTypes = [] } = useLeaveTypes();
+
+  const [submitError, setSubmitError] = useState("");
+  const [submitSuccess, setSubmitSuccess] = useState("");
+
+  const applyLeaveMutation = useApplyLeave();
+
+  // Find the balance for the selected leave type
+  const selectedBalance = useMemo(() => {
+    if (!form.leaveType || !myBalances.length) return null;
+    return myBalances.find((b) => b.leaveTypeId === form.leaveType) || null;
+  }, [form.leaveType, myBalances]);
+
+  // Find the selected leave type to check allowHalfDay
+  const selectedLeaveTypeInfo = useMemo(() => {
+    if (!form.leaveType || !allLeaveTypes.length) return null;
+    return allLeaveTypes.find((t: LeaveType) => t.id === form.leaveType) || null;
+  }, [form.leaveType, allLeaveTypes]);
+
+  const allowHalfDay = selectedLeaveTypeInfo?.allowHalfDay ?? false;
+
+  // Calculate the number of days being applied for
+  const calculatedDays = useMemo(() => {
+    if (!form.fromDate || !form.toDate) return 0;
+    const fromDate = new Date(form.fromDate);
+    const toDate = new Date(form.toDate);
+    if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime()) || toDate < fromDate) return 0;
+    let days = 0;
+    const current = new Date(fromDate);
+    while (current <= toDate) {
+      const day = current.getDay();
+      if (day !== 0 && day !== 6) days++;
+      current.setDate(current.getDate() + 1);
+    }
+    // Adjust for half days
+    if (form.fromSession === "FIRST_HALF" || form.fromSession === "SECOND_HALF") days -= 0.5;
+    if (form.toSession === "FIRST_HALF" || form.toSession === "SECOND_HALF") {
+      if (fromDate.getTime() !== toDate.getTime()) days -= 0.5;
+    }
+    return days > 0 ? days : 0;
+  }, [form.fromDate, form.toDate, form.fromSession, form.toSession]);
+
   const handleChange = (field: keyof typeof form, value: string) => {
     setForm((prev) => ({
       ...prev,
       [field]: value,
+      // Reset session to FULL_DAY when leave type changes (if half day not allowed)
+      ...(field === "leaveType"
+        ? { fromSession: "FULL_DAY", toSession: "FULL_DAY" }
+        : {}),
     }));
   };
 
@@ -55,17 +117,78 @@ export default function LeaveApplyPage() {
     }
   };
 
-  const {
-    data:leaveTypeKeys,
-    isLoading:leaveTypeKeysLoading,
-    isError:leaveTypeKeysError
-  }=useLeaveTypes()
+  const resetForm = () => {
+    setForm({
+      leaveType: "",
+      fromDate: "",
+      fromSession: "FULL_DAY",
+      toDate: "",
+      toSession: "FULL_DAY",
+      contact: "",
+      reason: "",
+    });
+    setCcList([]);
+    setAttachedFile(null);
+    setSubmitError("");
+    setSubmitSuccess("");
+  };
 
-const {
-  data: leaveTypes = [],
-  isLoading: leaveTypesLoading,
-  isError: leaveTypesError,
-} = useActiveLeaveTypes();
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError("");
+    setSubmitSuccess("");
+
+    if (!form.leaveType) {
+      setSubmitError("Please select a leave type.");
+      return;
+    }
+    if (!form.fromDate || !form.toDate) {
+      setSubmitError("Please select both from and to dates.");
+      return;
+    }
+    if (!form.reason.trim()) {
+      setSubmitError("Reason for leave is required.");
+      return;
+    }
+
+    const selectedLeaveType = allLeaveTypes.find(
+      (t: LeaveType) => t.id === form.leaveType
+    );
+
+    if (selectedLeaveType?.requiresDocument && !attachedFile) {
+      setSubmitError("This leave type requires a supporting document.");
+      return;
+    }
+
+    applyLeaveMutation.mutate(
+      {
+        leaveTypeId: form.leaveType,
+        fromDate: form.fromDate,
+        toDate: form.toDate,
+        fromSession: form.fromSession as LeaveSession,
+        toSession: form.toSession as LeaveSession,
+        contactDetails: form.contact.trim() || undefined,
+        reason: form.reason.trim(),
+      },
+      {
+        onSuccess: (data) => {
+          console.log("Leave request submitted:", data);
+          setSubmitSuccess("Leave request submitted successfully!");
+          resetForm();
+        },
+        onError: (error) => {
+          const axiosError = error as AxiosError<{
+            message?: string;
+          }>;
+          const message =
+            axiosError?.response?.data?.message ||
+            "Failed to submit leave request.";
+          console.error("Apply leave error:", error);
+          setSubmitError(message);
+        },
+      }
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 antialiased">
@@ -102,8 +225,16 @@ const {
             onFileChange={handleFileChange}
             onRemoveFile={() => setAttachedFile(null)}
             leaveTypes={leaveTypes}
-leaveTypesLoading={leaveTypesLoading}
-leaveTypesError={leaveTypesError}
+            leaveTypesLoading={leaveTypesLoading}
+            leaveTypesError={leaveTypesError}
+            allowHalfDay={allowHalfDay}
+            selectedBalance={selectedBalance}
+            calculatedDays={calculatedDays}
+            onReset={resetForm}
+            onSubmit={handleSubmit}
+            isSubmitting={applyLeaveMutation.isPending}
+            submitError={submitError}
+            submitSuccess={submitSuccess}
           />
         )}
 
@@ -129,23 +260,36 @@ leaveTypesError={leaveTypesError}
    LEAVE APPLICATION FORM
 ========================================================= */
 
+type LeaveFormState = {
+  leaveType: string;
+  fromDate: string;
+  fromSession: string;
+  toDate: string;
+  toSession: string;
+  contact: string;
+  reason: string;
+};
+
 interface LeaveApplicationFormProps {
-  form: {
-    leaveType: string;
-    fromDate: string;
-    fromSession: string;
-    toDate: string;
-    toSession: string;
-    contact: string;
-    reason: string;
-  };
-  handleChange: (field: any, value: string) => void;
+  form: LeaveFormState;
+  handleChange: (field: keyof LeaveFormState, value: string) => void;
   ccList: string[];
   onAddCC: () => void;
   onRemoveCC: (email: string) => void;
   attachedFile: File | null;
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onRemoveFile: () => void;
+  leaveTypes: LeaveType[];
+  leaveTypesLoading: boolean;
+  leaveTypesError: boolean;
+  allowHalfDay: boolean;
+  selectedBalance: { remaining: number } | null;
+  calculatedDays: number;
+  onReset: () => void;
+  onSubmit: (e: React.FormEvent) => void;
+  isSubmitting: boolean;
+  submitError: string;
+  submitSuccess: string;
 }
 
 function LeaveApplicationForm({
@@ -157,8 +301,24 @@ function LeaveApplicationForm({
   attachedFile,
   onFileChange,
   onRemoveFile,
+  leaveTypes,
+  leaveTypesLoading,
+  leaveTypesError,
+  allowHalfDay,
+  selectedBalance,
+  calculatedDays,
+  onReset,
+  onSubmit,
+  isSubmitting,
+  submitError,
+  submitSuccess,
 }: LeaveApplicationFormProps) {
   const [showBanner, setShowBanner] = useState(true);
+
+  // Filter session options based on allowHalfDay
+  const sessionOptions = allowHalfDay
+    ? SESSION_OPTIONS
+    : SESSION_OPTIONS.filter((opt) => opt.value === "FULL_DAY");
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -190,7 +350,7 @@ function LeaveApplicationForm({
       </div>
 
       {/* Main Form Elements */}
-      <form onSubmit={(e) => e.preventDefault()} className="space-y-6 px-6 py-6">
+      <form onSubmit={onSubmit} className="space-y-6 px-6 py-6">
         {/* Row 1: Leave Type */}
         <div className="max-w-xs">
           <label className="mb-1.5 block text-xs font-medium text-slate-700">
@@ -201,16 +361,25 @@ function LeaveApplicationForm({
             onChange={(e) => handleChange("leaveType", e.target.value)}
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           >
-          <option value="">Select leave type</option>
+            <option value="">Select leave type</option>
 
-{leaveTypes.map((leaveType: any) => (
-  <option
-    key={leaveType.id}
-    value={leaveType.id}
-  >
-    {leaveType.type}
-  </option>
-))}
+            {leaveTypesLoading && (
+              <option value="" disabled>
+                Loading leave types...
+              </option>
+            )}
+
+            {leaveTypesError && (
+              <option value="" disabled>
+                Failed to load leave types
+              </option>
+            )}
+
+            {leaveTypes.map((leaveType: LeaveType) => (
+              <option key={leaveType.id} value={leaveType.id}>
+                {leaveType.name}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -237,14 +406,23 @@ function LeaveApplicationForm({
               <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Session
               </label>
-              <select
-                value={form.fromSession}
-                onChange={(e) => handleChange("fromSession", e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              >
-                <option value="Session 1">Session 1 (Morning)</option>
-                <option value="Session 2">Session 2 (Afternoon)</option>
-              </select>
+              {allowHalfDay ? (
+                <select
+                  value={form.fromSession}
+                  onChange={(e) => handleChange("fromSession", e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                >
+                  {sessionOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                  Full Day
+                </div>
+              )}
             </div>
 
             {/* To Date */}
@@ -267,25 +445,38 @@ function LeaveApplicationForm({
               <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Session
               </label>
-              <select
-                value={form.toSession}
-                onChange={(e) => handleChange("toSession", e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              >
-                <option value="Session 1">Session 1 (Morning)</option>
-                <option value="Session 2">Session 2 (Afternoon)</option>
-              </select>
+              {allowHalfDay ? (
+                <select
+                  value={form.toSession}
+                  onChange={(e) => handleChange("toSession", e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                >
+                  {sessionOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                  Full Day
+                </div>
+              )}
             </div>
 
             {/* Leave Balance Panel */}
             <div className="flex flex-col justify-center rounded-lg border border-slate-200/60 bg-white p-3 text-xs shadow-xs lg:col-span-1">
               <div className="flex justify-between text-slate-500">
                 <span>Balance:</span>
-                <span className="font-semibold text-slate-700">12 Days</span>
+                <span className="font-semibold text-slate-700">
+                  {selectedBalance ? `${selectedBalance.remaining} Days` : "—"}
+                </span>
               </div>
               <div className="mt-1 flex justify-between text-slate-500">
                 <span>Applying For:</span>
-                <span className="font-semibold text-blue-600">0 Days</span>
+                <span className="font-semibold text-blue-600">
+                  {calculatedDays > 0 ? `${calculatedDays} Day${calculatedDays !== 1 ? "s" : ""}` : "—"}
+                </span>
               </div>
             </div>
           </div>
@@ -293,7 +484,7 @@ function LeaveApplicationForm({
 
         {/* Row 3: Approver & CC Section */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {/* Applying To */}
+          {/* Applying To - auto assigned to reporting manager */}
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-700">
               Applying To
@@ -304,7 +495,7 @@ function LeaveApplicationForm({
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-800">Reporting Manager</p>
-                <p className="text-[11px] text-slate-500">manager@company.com</p>
+                <p className="text-[11px] text-slate-500">Auto-assigned upon submission</p>
               </div>
             </div>
           </div>
@@ -359,7 +550,7 @@ function LeaveApplicationForm({
         {/* Row 5: Reason */}
         <div>
           <label className="mb-1.5 block text-xs font-medium text-slate-700">
-            Reason for Leave
+            Reason for Leave <span className="text-red-500">*</span>
           </label>
           <textarea
             rows={3}
@@ -407,19 +598,35 @@ function LeaveApplicationForm({
           </div>
         </div>
 
+        {/* Form Messages */}
+        {submitError && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+            {submitError}
+          </div>
+        )}
+
+        {submitSuccess && (
+          <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">
+            {submitSuccess}
+          </div>
+        )}
+
         {/* Form Actions */}
         <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
           <button
             type="button"
-            className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:bg-slate-100"
+            onClick={onReset}
+            disabled={isSubmitting}
+            className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-blue-700 active:bg-blue-800"
+            disabled={isSubmitting}
+            className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Submit Application
+            {isSubmitting ? "Submitting..." : "Submit Application"}
           </button>
         </div>
       </form>

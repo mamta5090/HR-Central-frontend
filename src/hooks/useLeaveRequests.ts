@@ -10,6 +10,8 @@ import {
   applyLeave,
   getMyLeaveRequests,
   getAllLeaveRequests,
+  approveLeaveRequest,
+  rejectLeaveRequest,
   cancelLeaveRequest,
 } from "@/services/leaveRequest.service";
 
@@ -54,6 +56,35 @@ export const useApplyLeave = () => {
   });
 };
 
+export const useApproveLeaveRequest = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => approveLeaveRequest(id),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...leaveRequestKeys.all, "all"],
+      });
+    },
+  });
+};
+
+export const useRejectLeaveRequest = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      rejectLeaveRequest(id, reason),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...leaveRequestKeys.all, "all"],
+      });
+    },
+  });
+};
+
 export const useCancelLeaveRequest = () => {
   const queryClient = useQueryClient();
 
@@ -63,6 +94,10 @@ export const useCancelLeaveRequest = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: leaveRequestKeys.mine(),
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: [...leaveRequestKeys.all, "all"],
       });
 
       queryClient.invalidateQueries({

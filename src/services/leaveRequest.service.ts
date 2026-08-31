@@ -41,6 +41,26 @@ export const getAllLeaveRequests = async (): Promise<LeaveRequest[]> => {
   return response.data.data || [];
 };
 
+export const approveLeaveRequest = async (
+  id: string
+): Promise<LeaveRequest> => {
+  const response = await api.patch<LeaveRequestResponse>(
+    `/leave/requests/${id}/approve`
+  );
+  return response.data.data;
+};
+
+export const rejectLeaveRequest = async (
+  id: string,
+  rejectionReason: string
+): Promise<LeaveRequest> => {
+  const response = await api.patch<LeaveRequestResponse>(
+    `/leave/requests/${id}/reject`,
+    { rejectionReason }
+  );
+  return response.data.data;
+};
+
 export const cancelLeaveRequest = async (
   id: string
 ): Promise<LeaveRequest> => {

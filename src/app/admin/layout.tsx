@@ -249,6 +249,16 @@ export default function DashboardLayout({
                   href="/admin/leave-balances"
                   active={isActive("/admin/leave-balances")}
                 />
+
+                {/* Leave Requests */}
+
+                <SidebarItem
+                  icon={<CalendarDays size={17} />}
+                  label="Leave Requests"
+                  href="/admin/leave-requests"
+                  active={isActive("/admin/leave-requests")}
+                  notification={true}
+                />
               </nav>
             </div>
 
@@ -384,6 +394,9 @@ export default function DashboardLayout({
 
                 {pathname === "/admin/leave-balances" &&
                   "Leave Balances"}
+
+                {pathname === "/admin/leave-requests" &&
+                  "Leave Requests"}
               </h2>
             </div>
 

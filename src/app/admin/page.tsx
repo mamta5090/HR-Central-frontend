@@ -15,7 +15,7 @@ import {
   FolderOpen,
   Loader2,
 } from "lucide-react";
-import { useAllLeaveRequests } from "@/hooks/useLeaveRequests";
+import { useAllLeaveRequests, useApproveLeaveRequest, useRejectLeaveRequest } from "@/hooks/useLeaveRequests";
 import { LeaveRequestStatus } from "@/types/leaveRequest";
 
 /* =========================================================
@@ -102,6 +102,10 @@ const employees: Employee[] = [
 export default function DashboardPage() {
   const [activeStatus, setActiveStatus] = useState("On Leave");
   const { data: allRequests, isLoading } = useAllLeaveRequests();
+  const approveMutation = useApproveLeaveRequest();
+  const rejectMutation = useRejectLeaveRequest();
+  const [rejectModal, setRejectModal] = useState<{ id: string; name: string } | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   const leaveRequests: LeaveDisplay[] = (allRequests || []).map((r) => ({
     id: r.id,
@@ -253,14 +257,18 @@ export default function DashboardPage() {
                   {request.status === "Pending" ? (
                     <>
                       <button
-                        className="flex h-6 w-6 items-center justify-center rounded-full border border-red-200 text-red-500 transition hover:bg-red-50"
+                        onClick={() => setRejectModal({ id: request.id, name: request.name })}
+                        disabled={rejectMutation.isPending}
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-red-200 text-red-500 transition hover:bg-red-50 disabled:opacity-50"
                         title="Reject"
                       >
                         <X size={12} />
                       </button>
 
                       <button
-                        className="flex h-6 w-6 items-center justify-center rounded-full border border-green-200 text-green-600 transition hover:bg-green-50"
+                        onClick={() => approveMutation.mutate(request.id)}
+                        disabled={approveMutation.isPending}
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-green-200 text-green-600 transition hover:bg-green-50 disabled:opacity-50"
                         title="Approve"
                       >
                         <Check size={12} />
@@ -417,6 +425,54 @@ export default function DashboardPage() {
           </section>
         </div>
       </div>
+
+      {/* REJECT MODAL */}
+      {rejectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-gray-900">Reject Leave Request</h3>
+              <button
+                onClick={() => setRejectModal(null)}
+                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-gray-500">
+              Provide a reason for rejecting <span className="font-medium text-gray-700">{rejectModal.name}</span>'s leave request.
+            </p>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Enter rejection reason..."
+              className="mt-4 w-full rounded-lg border border-gray-300 p-3 text-xs text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+            <div className="mt-4 flex justify-end gap-3">
+              <button
+                onClick={() => setRejectModal(null)}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (!rejectReason.trim()) return;
+                  rejectMutation.mutate(
+                    { id: rejectModal.id, reason: rejectReason.trim() },
+                    { onSuccess: () => { setRejectModal(null); setRejectReason(""); } }
+                  );
+                }}
+                disabled={!rejectReason.trim() || rejectMutation.isPending}
+                className="rounded-lg bg-red-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                Reject Leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

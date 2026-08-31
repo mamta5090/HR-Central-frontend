@@ -11,9 +11,10 @@ import {
   FileText,
   Info,
   Loader2,
+  XCircle,
 } from "lucide-react";
 import { useActiveLeaveTypes } from "@/hooks/useLeaveTypes";
-import { useApplyLeave, useMyLeaveRequests } from "@/hooks/useLeaveRequests";
+import { useApplyLeave, useMyLeaveRequests, useCancelLeaveRequest } from "@/hooks/useLeaveRequests";
 import { useMyLeaveBalances } from "@/hooks/useLeaveBalances";
 import type { LeaveType } from "@/types/leave";
 import type { LeaveSession } from "@/types/leaveRequest";
@@ -630,9 +631,10 @@ function LeaveApplicationForm({
 
 function PendingRequestsSection() {
   const { data: allRequests = [], isLoading } = useMyLeaveRequests();
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">("ALL");
+  const cancelMutation = useCancelLeaveRequest();
 
-  // Show only pending for Pending tab
-  const pendingOnly = allRequests.filter((r) => r.status === "PENDING");
+  const filtered = allRequests.filter((r) => statusFilter === "ALL" || r.status === statusFilter);
 
   const formatDate = (dateStr: string) => {
     return new Date(dateStr).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
@@ -657,29 +659,47 @@ function PendingRequestsSection() {
           <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
           <span className="ml-2 text-xs text-slate-500">Loading…</span>
         </div>
-      ) : pendingOnly.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div className="flex min-h-[250px] flex-col items-center justify-center p-8">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
             <CalendarDays className="h-6 w-6" />
           </div>
-          <h3 className="mt-4 text-sm font-semibold text-slate-800">No Pending Requests</h3>
-          <p className="mt-1 max-w-xs text-center text-xs text-slate-500">You currently have no pending leave requests awaiting approval.</p>
+          <h3 className="mt-4 text-sm font-semibold text-slate-800">No Requests Found</h3>
+          <p className="mt-1 max-w-xs text-center text-xs text-slate-500">No leave requests match the selected filter.</p>
         </div>
       ) : (
         <>
+          {/* Filter Tabs */}
+          <div className="flex items-center gap-2 border-b border-slate-100 px-6 pt-4">
+            {["ALL", "PENDING", "APPROVED", "REJECTED"].map((f) => (
+              <button
+                key={f}
+                onClick={() => setStatusFilter(f as typeof statusFilter)}
+                className={`rounded-md px-3 py-1.5 text-[10px] font-semibold transition-all ${
+                  statusFilter === f
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-500 hover:bg-slate-100"
+                }`}
+              >
+                {f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase()}
+              </button>
+            ))}
+          </div>
+
           {/* Table Header */}
-          <div className="hidden grid-cols-[2fr_1.5fr_1fr_1fr_1fr_1fr] gap-3 bg-slate-50 px-6 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:grid">
+          <div className="hidden grid-cols-[2fr_1.5fr_1fr_1fr_1fr_1fr_80px] gap-3 bg-slate-50 px-6 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:grid">
             <span>Leave Type</span>
             <span>Date</span>
             <span>Days</span>
             <span>Reason</span>
             <span>Status</span>
             <span>Contact</span>
+            <span>Action</span>
           </div>
 
           {/* Table Body */}
           <div className="divide-y divide-slate-100">
-            {pendingOnly.map((req) => (
+            {filtered.map((req) => (
               <div key={req.id} className="grid grid-cols-1 gap-2 px-6 py-4 sm:grid-cols-[2fr_1.5fr_1fr_1fr_1fr_1fr] sm:items-center sm:gap-3">
                 {/* Leave Type */}
                 <div>
@@ -714,6 +734,20 @@ function PendingRequestsSection() {
 
                 {/* Contact */}
                 <div className="text-xs text-slate-500">{req.contactDetails || "—"}</div>
+
+                {/* Action */}
+                <div>
+                  {req.status === "PENDING" && (
+                    <button
+                      onClick={() => cancelMutation.mutate(req.id)}
+                      disabled={cancelMutation.isPending}
+                      className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1.5 text-[10px] font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <XCircle size={11} />
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

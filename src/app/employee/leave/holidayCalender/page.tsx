@@ -162,6 +162,7 @@ export default function HolidayCalendarPage() {
     return matchesTab && matchesSearch;
   });
 
+  
   return (
     <div className="space-y-6 bg-slate-50/50 pb-12 antialiased">
       {/* =====================================================

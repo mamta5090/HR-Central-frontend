@@ -46,7 +46,7 @@ export const useApplyLeave = () => {
 
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: leaveRequestKeys.mine(),
+        queryKey: leaveRequestKeys.all,
       });
 
       queryClient.invalidateQueries({
@@ -64,7 +64,7 @@ export const useApproveLeaveRequest = () => {
 
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: [...leaveRequestKeys.all, "all"],
+        queryKey: leaveRequestKeys.all,
       });
     },
   });
@@ -79,7 +79,7 @@ export const useRejectLeaveRequest = () => {
 
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: [...leaveRequestKeys.all, "all"],
+        queryKey: leaveRequestKeys.all,
       });
     },
   });
@@ -93,11 +93,7 @@ export const useCancelLeaveRequest = () => {
 
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: leaveRequestKeys.mine(),
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: [...leaveRequestKeys.all, "all"],
+        queryKey: leaveRequestKeys.all,
       });
 
       queryClient.invalidateQueries({

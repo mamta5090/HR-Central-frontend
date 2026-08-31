@@ -107,7 +107,14 @@ export default function MyRequestsPage() {
                 </div>
 
                 {/* Reason */}
-                <div className="text-xs text-slate-500 line-clamp-1">{req.reason}</div>
+                <div className="text-xs text-slate-500 line-clamp-1">
+                  {req.reason}
+                  {req.status === "REJECTED" && req.rejectionReason && (
+                    <p className="mt-0.5 text-[10px] text-red-500 line-clamp-1">
+                      Rejected: {req.rejectionReason}
+                    </p>
+                  )}
+                </div>
 
                 {/* Status */}
                 <div>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, ChevronDown, Plus, Calendar, ShieldCheck } from "lucide-react";
 
+
 type LeaveCard = {
   title: string;
   granted: number;

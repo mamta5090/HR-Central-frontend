@@ -20,6 +20,7 @@ export type LeaveRequest = {
   totalDays: number;
   contactDetails: string | null;
   reason: string;
+  documentUrl: string | null;
   status: LeaveRequestStatus;
   approvedBy: string | null;
   approvedAt: string | null;
@@ -47,4 +48,6 @@ export type ApplyLeavePayload = {
   toSession?: LeaveSession;
   contactDetails?: string;
   reason: string;
+  ccRecipients?: string[];
+  documentUrl?: string;
 };

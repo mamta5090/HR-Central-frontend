@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useActiveLeaveTypes } from "@/hooks/useLeaveTypes";
 import { useApplyLeave, useMyLeaveRequests, useCancelLeaveRequest } from "@/hooks/useLeaveRequests";
+import { uploadLeaveDocument } from "@/services/leaveRequest.service";
 import { useMyLeaveBalances } from "@/hooks/useLeaveBalances";
 import type { LeaveType } from "@/types/leave";
 import type { LeaveSession } from "@/types/leaveRequest";
@@ -97,10 +98,24 @@ export default function LeaveApplyPage() {
     }));
   };
 
+  const isValidEmail = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
   const handleAddCC = () => {
     const email = window.prompt("Enter CC email address:");
-    if (email && email.trim() && !ccList.includes(email.trim())) {
-      setCcList((prev) => [...prev, email.trim()]);
+    if (email && email.trim()) {
+      const trimmed = email.trim().toLowerCase();
+      if (!isValidEmail(trimmed)) {
+        setSubmitError("Please enter a valid email address.");
+        return;
+      }
+      if (ccList.includes(trimmed)) {
+        setSubmitError("This email is already in the CC list.");
+        return;
+      }
+      setSubmitError("");
+      setCcList((prev) => [...prev, trimmed]);
     }
   };
 
@@ -108,9 +123,33 @@ export default function LeaveApplyPage() {
     setCcList((prev) => prev.filter((email) => email !== emailToRemove));
   };
 
+  const ALLOWED_FILE_TYPES = [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "text/plain",
+    "image/png",
+    "image/jpeg",
+  ];
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setAttachedFile(e.target.files[0]);
+      const file = e.target.files[0];
+      if (!ALLOWED_FILE_TYPES.includes(file.type)) {
+        setSubmitError(
+          "Invalid file type. Allowed: PDF, DOC, DOCX, XLS, XLSX, TXT, PNG, JPG"
+        );
+        return;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        setSubmitError("File size exceeds the 10MB limit.");
+        return;
+      }
+      setSubmitError("");
+      setAttachedFile(file);
     }
   };
 
@@ -130,7 +169,7 @@ export default function LeaveApplyPage() {
     setSubmitSuccess("");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
     setSubmitSuccess("");
@@ -157,6 +196,23 @@ export default function LeaveApplyPage() {
       return;
     }
 
+    let documentUrl: string | undefined;
+
+    // Upload file to S3 first if attached
+    if (attachedFile) {
+      try {
+        const uploadResult = await uploadLeaveDocument(attachedFile);
+        documentUrl = uploadResult.url;
+      } catch (uploadError: any) {
+        const message =
+          uploadError?.response?.data?.message ||
+          uploadError?.message ||
+          "Failed to upload document.";
+        setSubmitError(message);
+        return;
+      }
+    }
+
     applyLeaveMutation.mutate(
       {
         leaveTypeId: form.leaveType,
@@ -166,6 +222,8 @@ export default function LeaveApplyPage() {
         toSession: form.toSession as LeaveSession,
         contactDetails: form.contact.trim() || undefined,
         reason: form.reason.trim(),
+        ccRecipients: ccList.length > 0 ? ccList : undefined,
+        documentUrl,
       },
       {
         onSuccess: (data) => {

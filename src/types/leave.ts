@@ -117,5 +117,7 @@ export type LeaveBalance = {
     id: string;
     name: string;
     code: string;
+    category?: LeaveCategory;
+    isPaid?: boolean;
   };
 };

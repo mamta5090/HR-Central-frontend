@@ -13,6 +13,7 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
+    "@fullcalendar/react": "^7.0.2",
     "@hookform/resolvers": "^5.8.0",
     "@opennextjs/cloudflare": "^1.20.2",
     "@reduxjs/toolkit": "^2.12.0",
@@ -24,6 +25,7 @@
     "react-dom": "19.2.8",
     "react-hook-form": "^7.85.0",
     "react-redux": "^9.3.0",
+    "temporal-polyfill": "^1.0.4",
     "zod": "^4.4.3"
   },
   "devDependencies": {

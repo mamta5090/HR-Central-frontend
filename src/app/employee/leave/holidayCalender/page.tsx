@@ -4,148 +4,49 @@ import React, { useState } from "react";
 import {
   Calendar as CalendarIcon,
   Search,
-  Filter,
   Download,
   CheckCircle2,
-  Clock,
   Sparkles,
   LayoutGrid,
   List,
-  ChevronRight,
-  Info,
-  Building2,
+  Loader2,
 } from "lucide-react";
+import { useCalendarData } from "@/hooks/useCalendarData";
+import type { Holiday } from "@/types/holiday";
 
-type HolidayCategory = "National" | "Festival" | "Restricted" | "Company";
-
-interface HolidayItem {
-  id: string;
-  title: string;
-  date: string;
-  day: string;
-  month: string;
-  numericDate: string;
-  category: HolidayCategory;
-  isMandatory: boolean;
-  description: string;
-  status: "Upcoming" | "Passed" | "Today";
+function formatHolidayDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString("en-US", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
+function getMonthShort(dateStr: string): string {
+  return new Date(dateStr)
+    .toLocaleDateString("en-US", { month: "short" })
+    .toUpperCase();
+}
+
+function getDayNum(dateStr: string): string {
+  return new Date(dateStr).getDate().toString();
+}
+
+/* =========================================================
+   EMPLOYEE HOLIDAY CALENDAR PAGE
+========================================================= */
+
 export default function HolidayCalendarPage() {
+  const currentYear = new Date().getFullYear();
   const [activeTab, setActiveTab] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const holidays: HolidayItem[] = [
-    {
-      id: "1",
-      title: "Republic Day",
-      date: "26 Jan 2026",
-      month: "JAN",
-      numericDate: "26",
-      day: "Monday",
-      category: "National",
-      isMandatory: true,
-      description: "Honors the date on which the Constitution of India came into effect.",
-      status: "Passed",
-    },
-    {
-      id: "2",
-      title: "Holi",
-      date: "04 Mar 2026",
-      month: "MAR",
-      numericDate: "04",
-      day: "Wednesday",
-      category: "Festival",
-      isMandatory: true,
-      description: "Festival of Colors celebrating the arrival of spring.",
-      status: "Passed",
-    },
-    {
-      id: "3",
-      title: "Good Friday",
-      date: "03 Apr 2026",
-      month: "APR",
-      numericDate: "03",
-      day: "Friday",
-      category: "Festival",
-      isMandatory: true,
-      description: "Christian holiday commemorating the crucifixion of Jesus.",
-      status: "Passed",
-    },
-    {
-      id: "4",
-      title: "Independence Day",
-      date: "15 Aug 2026",
-      month: "AUG",
-      numericDate: "15",
-      day: "Saturday",
-      category: "National",
-      isMandatory: true,
-      description: "National holiday commemorating nation's independence.",
-      status: "Passed",
-    },
-    {
-      id: "5",
-      title: "Gandhi Jayanti",
-      date: "02 Oct 2026",
-      month: "OCT",
-      numericDate: "02",
-      day: "Friday",
-      category: "National",
-      isMandatory: true,
-      description: "Birth anniversary of Mahatma Gandhi.",
-      status: "Upcoming",
-    },
-    {
-      id: "6",
-      title: "Dussehra",
-      date: "20 Oct 2026",
-      month: "OCT",
-      numericDate: "20",
-      day: "Tuesday",
-      category: "Festival",
-      isMandatory: true,
-      description: "Major Hindu festival celebrating victory of good over evil.",
-      status: "Upcoming",
-    },
-    {
-      id: "7",
-      title: "Diwali",
-      date: "08 Nov 2026",
-      month: "NOV",
-      numericDate: "08",
-      day: "Sunday",
-      category: "Festival",
-      isMandatory: true,
-      description: "Festival of Lights celebrated across the nation.",
-      status: "Upcoming",
-    },
-    {
-      id: "8",
-      title: "Guru Nanak Jayanti",
-      date: "24 Nov 2026",
-      month: "NOV",
-      numericDate: "24",
-      day: "Tuesday",
-      category: "Restricted",
-      isMandatory: false,
-      description: "Optional restricted holiday for Guru Nanak Gurpurab.",
-      status: "Upcoming",
-    },
-    {
-      id: "9",
-      title: "Christmas Day",
-      date: "25 Dec 2026",
-      month: "DEC",
-      numericDate: "25",
-      day: "Friday",
-      category: "Festival",
-      isMandatory: true,
-      description: "Annual festival commemorating the birth of Jesus Christ.",
-      status: "Upcoming",
-    },
-  ];
+  const { data: calendarData, isLoading, error } = useCalendarData(currentYear);
+
+  const holidays = calendarData?.holidays || [];
 
   // Filter Logic
   const filteredHolidays = holidays.filter((holiday) => {
@@ -153,16 +54,83 @@ export default function HolidayCalendarPage() {
       activeTab === "All" ||
       (activeTab === "Mandatory" && holiday.isMandatory) ||
       (activeTab === "Restricted" && !holiday.isMandatory) ||
-      holiday.category === activeTab;
+      holiday.category === activeTab.toUpperCase();
 
-    const matchesSearch = holiday.title
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+    const matchesSearch =
+      holiday.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      holiday.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (holiday.description || "").toLowerCase().includes(searchQuery.toLowerCase());
 
     return matchesTab && matchesSearch;
   });
 
-  
+  // Summary calculations
+  const totalHolidays = holidays.length;
+  const mandatoryOffs = holidays.filter((h) => h.isMandatory).length;
+  const restrictedLeaves = holidays.filter((h) => !h.isMandatory).length;
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500" />
+          <p className="mt-3 text-sm text-gray-500">
+            Loading holiday calendar...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="text-center">
+          <CalendarIcon className="mx-auto h-12 w-12 text-gray-300" />
+          <h3 className="mt-3 text-sm font-semibold text-gray-800">
+            Failed to load holiday calendar
+          </h3>
+          <p className="mt-1 text-xs text-gray-500">
+            Please try again later or contact your administrator.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // No holidays uploaded yet
+  if (holidays.length === 0) {
+    return (
+      <div className="space-y-6 bg-slate-50/50 pb-12 antialiased">
+        {/* Header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              Holiday Calendar {currentYear}
+            </h1>
+            <p className="mt-1 text-xs text-slate-500">
+              Official company holiday schedule, gazetted holidays, and optional
+              restricted days.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white p-12 text-center">
+          <CalendarIcon className="h-10 w-10 text-slate-300" />
+          <h3 className="mt-3 text-sm font-semibold text-slate-800">
+            No holiday calendar available
+          </h3>
+          <p className="mt-1 text-xs text-slate-500">
+            No holiday calendar has been uploaded for {currentYear} yet. Please
+            check back later.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 bg-slate-50/50 pb-12 antialiased">
       {/* =====================================================
@@ -171,10 +139,11 @@ export default function HolidayCalendarPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Holiday Calendar 2026
+            Holiday Calendar {currentYear}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Official company holiday schedule, gazetted holidays, and optional restricted days.
+            Official company holiday schedule, gazetted holidays, and optional
+            restricted days.
           </p>
         </div>
 
@@ -191,21 +160,21 @@ export default function HolidayCalendarPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard
           title="Total Holidays"
-          value={`${holidays.length} Days`}
-          subtitle="Calendar Year 2026"
+          value={`${totalHolidays} Days`}
+          subtitle={`Calendar Year ${currentYear}`}
           icon={<CalendarIcon className="h-5 w-5 text-blue-600" />}
           bg="bg-blue-50"
         />
         <MetricCard
           title="Mandatory Offs"
-          value={`${holidays.filter((h) => h.isMandatory).length} Days`}
+          value={`${mandatoryOffs} Days`}
           subtitle="Fixed company holidays"
           icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />}
           bg="bg-emerald-50"
         />
         <MetricCard
           title="Restricted Leaves"
-          value={`${holidays.filter((h) => !h.isMandatory).length} Days`}
+          value={`${restrictedLeaves} Days`}
           subtitle="Optional leave quota"
           icon={<Sparkles className="h-5 w-5 text-purple-600" />}
           bg="bg-purple-50"
@@ -290,14 +259,12 @@ export default function HolidayCalendarPage() {
           </p>
         </div>
       ) : viewMode === "grid" ? (
-        /* GRID VIEW */
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredHolidays.map((holiday) => (
             <HolidayCard key={holiday.id} holiday={holiday} />
           ))}
         </div>
       ) : (
-        /* LIST VIEW */
         <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs">
           <div className="divide-y divide-slate-100">
             {filteredHolidays.map((holiday) => (
@@ -311,7 +278,7 @@ export default function HolidayCalendarPage() {
 }
 
 /* =========================================================
-   CHILD COMPONENTS
+   METRIC CARD
 ========================================================= */
 
 function MetricCard({
@@ -336,15 +303,21 @@ function MetricCard({
         </p>
         <p className="mt-1 text-[11px] text-slate-400">{subtitle}</p>
       </div>
-      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${bg}`}>
+      <div
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${bg}`}
+      >
         {icon}
       </div>
     </div>
   );
 }
 
-function HolidayCard({ holiday }: { holiday: HolidayItem }) {
-  const isPassed = holiday.status === "Passed";
+/* =========================================================
+   HOLIDAY CARD (Grid View)
+========================================================= */
+
+function HolidayCard({ holiday }: { holiday: Holiday }) {
+  const isPassed = new Date(holiday.date) < new Date();
 
   return (
     <div
@@ -357,10 +330,10 @@ function HolidayCard({ holiday }: { holiday: HolidayItem }) {
         <div className="flex items-start justify-between gap-3">
           <div className="flex h-12 w-12 flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-center shadow-2xs">
             <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-              {holiday.month}
+              {getMonthShort(holiday.date)}
             </span>
             <span className="text-base font-bold leading-none text-slate-900">
-              {holiday.numericDate}
+              {getDayNum(holiday.date)}
             </span>
           </div>
 
@@ -389,11 +362,13 @@ function HolidayCard({ holiday }: { holiday: HolidayItem }) {
             {holiday.title}
           </h3>
           <p className="mt-1 text-xs font-medium text-slate-400">
-            {holiday.day} • {holiday.date}
+            {formatHolidayDate(holiday.date)}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500 line-clamp-2">
-            {holiday.description}
-          </p>
+          {holiday.description && (
+            <p className="mt-2 text-xs leading-relaxed text-slate-500 line-clamp-2">
+              {holiday.description}
+            </p>
+          )}
         </div>
       </div>
 
@@ -403,15 +378,19 @@ function HolidayCard({ holiday }: { holiday: HolidayItem }) {
           Category
         </span>
         <span className="text-xs font-semibold text-slate-700">
-          {holiday.category}
+          {holiday.category.charAt(0) + holiday.category.slice(1).toLowerCase()}
         </span>
       </div>
     </div>
   );
 }
 
-function HolidayListItem({ holiday }: { holiday: HolidayItem }) {
-  const isPassed = holiday.status === "Passed";
+/* =========================================================
+   HOLIDAY LIST ITEM
+========================================================= */
+
+function HolidayListItem({ holiday }: { holiday: Holiday }) {
+  const isPassed = new Date(holiday.date) < new Date();
 
   return (
     <div
@@ -423,10 +402,10 @@ function HolidayListItem({ holiday }: { holiday: HolidayItem }) {
         {/* Date Box */}
         <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-center">
           <span className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-            {holiday.month}
+            {getMonthShort(holiday.date)}
           </span>
           <span className="text-sm font-bold leading-none text-slate-800">
-            {holiday.numericDate}
+            {getDayNum(holiday.date)}
           </span>
         </div>
 
@@ -447,23 +426,27 @@ function HolidayListItem({ holiday }: { holiday: HolidayItem }) {
             </span>
           </div>
           <p className="text-[11px] text-slate-400">
-            {holiday.day}, {holiday.date} • {holiday.category}
+            {formatHolidayDate(holiday.date)} •{" "}
+            {holiday.category.charAt(0) +
+              holiday.category.slice(1).toLowerCase()}
           </p>
         </div>
       </div>
 
       {/* Status & Action */}
       <div className="flex items-center justify-between gap-4 sm:justify-end">
-        <p className="hidden text-xs text-slate-500 max-w-xs truncate md:block">
-          {holiday.description}
-        </p>
+        {holiday.description && (
+          <p className="hidden text-xs text-slate-500 max-w-xs truncate md:block">
+            {holiday.description}
+          </p>
+        )}
 
         <span
           className={`text-xs font-semibold ${
             isPassed ? "text-slate-400" : "text-blue-600"
           }`}
         >
-          {holiday.status}
+          {isPassed ? "Passed" : "Upcoming"}
         </span>
       </div>
     </div>

@@ -259,6 +259,15 @@ export default function DashboardLayout({
                   active={isActive("/admin/leave-requests")}
                   notification={true}
                 />
+
+                {/* Leave Calendar */}
+
+                <SidebarItem
+                  icon={<CalendarDays size={17} />}
+                  label="Leave Calendar"
+                  href="/admin/leave-calendar"
+                  active={isActive("/admin/leave-calendar")}
+                />
               </nav>
             </div>
 
@@ -397,6 +406,9 @@ export default function DashboardLayout({
 
                 {pathname === "/admin/leave-requests" &&
                   "Leave Requests"}
+
+                {pathname === "/admin/leave-calendar" &&
+                  "Leave Calendar"}
               </h2>
             </div>
 

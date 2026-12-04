@@ -137,10 +137,10 @@ export default function EmployeeLayout({
         <div className="flex h-16 items-center border-b border-slate-100 px-6">
           <Link href="/employee" className="flex flex-col">
             <span className="text-lg font-bold tracking-wider text-slate-900">
-              JABIT
+              HR
             </span>
             <span className="text-[9px] font-semibold tracking-widest text-slate-400">
-              SOFT PRIVATE LIMITED
+              Central
             </span>
           </Link>
         </div>

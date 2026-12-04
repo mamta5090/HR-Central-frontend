@@ -128,7 +128,7 @@ export default function CareersPage() {
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
           <div>
-            <p className="text-sm font-bold tracking-widest text-blue-700">JABIT SOFT</p>
+            <p className="text-sm font-bold tracking-widest text-blue-700">HR-Central</p>
             <p className="text-xs text-gray-500">Careers</p>
           </div>
           <Link href="/login" className="text-sm font-medium text-blue-700 hover:text-blue-900">Employee sign in</Link>

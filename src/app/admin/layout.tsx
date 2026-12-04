@@ -186,7 +186,7 @@ export default function DashboardLayout({
                 {/* Brand Text */}
                 <div>
                   <h1 className="text-[17px] font-bold tracking-tight text-[#111827]">
-                    JabitSoft
+                    HR-Central
                   </h1>
 
                   <p className="text-[9px] font-medium text-[#9CA3AF]">

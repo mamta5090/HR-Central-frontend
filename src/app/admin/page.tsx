@@ -13,15 +13,19 @@ import {
   Check,
   X,
   FolderOpen,
+  Loader2,
 } from "lucide-react";
+import { useAllLeaveRequests, useApproveLeaveRequest, useRejectLeaveRequest } from "@/hooks/useLeaveRequests";
+import { LeaveRequestStatus } from "@/types/leaveRequest";
 
 /* =========================================================
    TYPES
 ========================================================= */
 
-type LeaveStatus = "Pending" | "Approved" | "Rejected";
+type LeaveStatus = "Pending" | "Approved" | "Rejected" | "Cancelled";
 
-type LeaveRequest = {
+type LeaveDisplay = {
+  id: string;
   name: string;
   initials: string;
   type: string;
@@ -39,71 +43,24 @@ type Employee = {
    DATA
 ========================================================= */
 
-const leaveRequests: LeaveRequest[] = [
-  {
-    name: "Brooklyn Simmons",
-    initials: "BS",
-    type: "Annual",
-    date: "20 - 22 Jan",
-    status: "Pending",
-  },
-  {
-    name: "Dianne Russell",
-    initials: "DR",
-    type: "Sick",
-    date: "18 Jan",
-    status: "Pending",
-  },
-  {
-    name: "Leslie Alexander",
-    initials: "LA",
-    type: "Sick",
-    date: "18 Jan",
-    status: "Pending",
-  },
-  {
-    name: "Floyd Miles",
-    initials: "FM",
-    type: "Annual",
-    date: "12-17 Feb",
-    status: "Pending",
-  },
-  {
-    name: "Cameron Williamson",
-    initials: "CW",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Approved",
-  },
-  {
-    name: "Devon Lane",
-    initials: "DL",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Rejected",
-  },
-  {
-    name: "Albert Flores",
-    initials: "AF",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Approved",
-  },
-  {
-    name: "Bailey Wong",
-    initials: "BW",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Approved",
-  },
-  {
-    name: "Courtney Henry",
-    initials: "CH",
-    type: "Annual",
-    date: "1-2 Jan",
-    status: "Rejected",
-  },
-];
+const mapStatus = (s: LeaveRequestStatus): LeaveStatus => {
+  switch (s) {
+    case "APPROVED": return "Approved";
+    case "REJECTED": return "Rejected";
+    case "CANCELLED": return "Rejected";
+    default: return "Pending";
+  }
+};
+
+const formatDateRange = (from: string, to: string) => {
+  const d1 = new Date(from);
+  const d2 = new Date(to);
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  if (d1.getTime() === d2.getTime()) {
+    return d1.toLocaleDateString("en-US", opts);
+  }
+  return `${d1.toLocaleDateString("en-US", opts)} - ${d2.toLocaleDateString("en-US", opts)}`;
+};
 
 const employees: Employee[] = [
   {
@@ -144,6 +101,25 @@ const employees: Employee[] = [
 
 export default function DashboardPage() {
   const [activeStatus, setActiveStatus] = useState("On Leave");
+  const { data: allRequests, isLoading } = useAllLeaveRequests();
+  const approveMutation = useApproveLeaveRequest();
+  const rejectMutation = useRejectLeaveRequest();
+  const [rejectModal, setRejectModal] = useState<{ id: string; name: string } | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+
+  const leaveRequests: LeaveDisplay[] = (allRequests || []).map((r) => ({
+    id: r.id,
+    name: r.employee?.name || "Unknown",
+    initials: (r.employee?.name || "UN")
+      .split(" ")
+      .map((n: string) => n[0])
+      .join("")
+      .substring(0, 2)
+      .toUpperCase(),
+    type: r.leaveType?.name || "Leave",
+    date: formatDateRange(r.fromDate, r.toDate),
+    status: mapStatus(r.status),
+  }));
 
   return (
     <div className="p-5 sm:p-7 lg:p-8">
@@ -163,10 +139,10 @@ export default function DashboardPage() {
         <StatsCard
           icon={<CalendarCheck size={17} />}
           title="Leave Requests"
-          value="5"
-          badge="28% from last month"
+          value={isLoading ? "—" : String(leaveRequests.filter((r) => r.status === "Pending" || r.status === "Approved" || r.status === "Rejected").length)}
+          badge="pending requests"
           badgeType="danger"
-          footer="2 Fewer Request"
+          footer={`${leaveRequests.length} Total Requests`}
           action
         />
 
@@ -212,9 +188,19 @@ export default function DashboardPage() {
           {/* TABLE */}
 
           <div>
-            {leaveRequests.map((request, index) => (
+            {isLoading ? (
+              <div className="flex items-center justify-center py-10">
+                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+                <span className="ml-2 text-xs text-gray-500">Loading leave requests…</span>
+              </div>
+            ) : leaveRequests.length === 0 ? (
+              <div className="py-10 text-center text-xs text-gray-400">
+                No leave requests found.
+              </div>
+            ) : (
+            leaveRequests.map((request, index) => (
               <div
-                key={request.name}
+                key={request.id}
                 className={`
                   grid
                   grid-cols-1
@@ -271,14 +257,18 @@ export default function DashboardPage() {
                   {request.status === "Pending" ? (
                     <>
                       <button
-                        className="flex h-6 w-6 items-center justify-center rounded-full border border-red-200 text-red-500 transition hover:bg-red-50"
+                        onClick={() => setRejectModal({ id: request.id, name: request.name })}
+                        disabled={rejectMutation.isPending}
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-red-200 text-red-500 transition hover:bg-red-50 disabled:opacity-50"
                         title="Reject"
                       >
                         <X size={12} />
                       </button>
 
                       <button
-                        className="flex h-6 w-6 items-center justify-center rounded-full border border-green-200 text-green-600 transition hover:bg-green-50"
+                        onClick={() => approveMutation.mutate(request.id)}
+                        disabled={approveMutation.isPending}
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-green-200 text-green-600 transition hover:bg-green-50 disabled:opacity-50"
                         title="Approve"
                       >
                         <Check size={12} />
@@ -291,7 +281,8 @@ export default function DashboardPage() {
                   )}
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </section>
 
@@ -434,6 +425,54 @@ export default function DashboardPage() {
           </section>
         </div>
       </div>
+
+      {/* REJECT MODAL */}
+      {rejectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-gray-900">Reject Leave Request</h3>
+              <button
+                onClick={() => setRejectModal(null)}
+                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-gray-500">
+              Provide a reason for rejecting <span className="font-medium text-gray-700">{rejectModal.name}</span>'s leave request.
+            </p>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Enter rejection reason..."
+              className="mt-4 w-full rounded-lg border border-gray-300 p-3 text-xs text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+            <div className="mt-4 flex justify-end gap-3">
+              <button
+                onClick={() => setRejectModal(null)}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (!rejectReason.trim()) return;
+                  rejectMutation.mutate(
+                    { id: rejectModal.id, reason: rejectReason.trim() },
+                    { onSuccess: () => { setRejectModal(null); setRejectReason(""); } }
+                  );
+                }}
+                disabled={!rejectReason.trim() || rejectMutation.isPending}
+                className="rounded-lg bg-red-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                Reject Leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -535,16 +574,18 @@ function StatusBadge({
 }: {
   status: LeaveStatus;
 }) {
-  const styles = {
+  const styles: Record<LeaveStatus, string> = {
     Pending: "bg-yellow-50 text-yellow-600",
     Approved: "bg-green-50 text-green-600",
     Rejected: "bg-red-50 text-red-500",
+    Cancelled: "bg-gray-100 text-gray-500",
   };
 
-  const dots = {
+  const dots: Record<LeaveStatus, string> = {
     Pending: "bg-yellow-500",
     Approved: "bg-green-500",
     Rejected: "bg-red-500",
+    Cancelled: "bg-gray-400",
   };
 
   return (

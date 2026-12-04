@@ -11,7 +11,7 @@ import {
   Pencil,
   ChevronRight,
 } from "lucide-react";
-import { api } from "../../../lib/axios";
+import { api } from "@/lib/axios";
 
 /* =========================================================
    TYPES
@@ -58,34 +58,7 @@ export default function DepartmentsPage() {
 
       console.log("Department API response:", response.data);
 
-      /*
-        Supported backend responses:
-
-        1.
-        [
-          {
-            id: 1,
-            name: "Engineering"
-          }
-        ]
-
-        2.
-        {
-          departments: [...]
-        }
-
-        3.
-        {
-          data: [...]
-        }
-
-        4.
-        {
-          success: true,
-          data: [...]
-        }
-      */
-
+     
       let apiDepartments: DepartmentApiResponse[] = [];
 
       if (Array.isArray(response.data)) {
@@ -118,13 +91,6 @@ export default function DepartmentsPage() {
             name:
               department.name?.trim() ||
               "Unnamed Department",
-
-            /*
-              Use employeeCount/employees if backend sends it.
-              Otherwise show 0.
-
-              DO NOT use hardcoded employee counts.
-            */
             employees:
               typeof department.employeeCount === "number"
                 ? department.employeeCount
@@ -183,20 +149,21 @@ export default function DepartmentsPage() {
   ======================================================= */
 
   const handleAddDepartment = () => {
-    router.push("/departments/add");
+    router.push("/admin/departments/add");
   };
 
   /* =======================================================
      EDIT DEPARTMENT
   ======================================================= */
+const handleEdit = (department: Department) => {
+  const url = `/admin/departments/${department.id}/edit`;
 
-  const handleEdit = (
-    department: Department
-  ) => {
-    router.push(
-      `/departments/edit/${department.id}`
-    );
-  };
+  console.log("EDIT DEPARTMENT:", department);
+  console.log("EDIT URL:", url);
+  
+
+  router.push(url);
+};
 
   /* =======================================================
      DELETE DEPARTMENT
@@ -263,7 +230,7 @@ export default function DepartmentsPage() {
     id: string
   ) => {
     router.push(
-      `/departments/${id}/employees`
+      `/admin/departments/${id}/employees`
     );
   };
 
@@ -662,29 +629,52 @@ function DepartmentRow({
         </div>
 
         {/* EDIT */}
+<button
+  type="button"
+  onClick={(event) => {
+    event.stopPropagation();
 
-        <button
-          onClick={(event) => {
-            event.stopPropagation();
-            onEdit(department);
-          }}
-          className="
-            flex
-            h-9
-            w-9
-            items-center
-            justify-center
-            rounded-lg
-            border
-            border-blue-100
-            text-blue-600
-            transition
-            hover:bg-blue-50
-          "
-          title="Edit department"
-        >
-          <Pencil size={15} />
-        </button>
+    console.log("EDIT BUTTON CLICKED");
+    console.log("DEPARTMENT:", department);
+
+    onEdit(department);
+  }}
+  className="
+    flex
+    h-9
+    w-9
+    items-center
+    justify-center
+    rounded-lg
+    border
+    border-blue-100
+    text-blue-600
+    transition
+    hover:bg-blue-50
+  "
+  title="Edit department"
+>
+  <Pencil size={15} />
+</button>
+        {/* <button
+    onClick={() => router.push(`/admin/departments/${department.id}/edit`)}
+  className="
+    flex
+    h-9
+    w-9
+    items-center
+    justify-center
+    rounded-lg
+    border
+    border-blue-100
+    text-blue-600
+    transition
+    hover:bg-blue-50
+  "
+  title="Edit department"
+>
+  <Pencil size={15} />
+</button> */}
 
         {/* DELETE */}
 

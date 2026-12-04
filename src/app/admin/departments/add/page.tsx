@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { api } from "@/lib/axios";
 import {
   ArrowLeft,
   Building2,
   Save,
 } from "lucide-react";
+import { useDesignation } from "@/hooks/useDesignations";
 
 export default function AddDepartmentPage() {
   const router = useRouter();
@@ -33,8 +35,8 @@ export default function AddDepartmentPage() {
     try {
       setLoading(true);
 
-      const result = await axios.post(
-        "http://localhost:5000/api/departments/",
+      const result = await api.post(
+        `/departments/`,
         {
           name: name.trim(),
           description: description.trim(),
@@ -50,7 +52,7 @@ export default function AddDepartmentPage() {
 
       // Go back to department list after 1 second
       setTimeout(() => {
-        router.push("/departments");
+        router.push("/admin/departments");
       }, 1000);
 
     } catch (error: any) {
@@ -65,6 +67,7 @@ export default function AddDepartmentPage() {
     }
   };
 
+
   return (
     <div className="min-h-screen bg-[#f8f9fb] p-5 md:p-8">
 
@@ -72,7 +75,7 @@ export default function AddDepartmentPage() {
 
       <div className="mb-6 flex items-center gap-4">
         <button
-          onClick={() => router.push("/departments")}
+          onClick={() => router.push("/admin/departments")}
           className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50"
         >
           <ArrowLeft size={18} />
@@ -193,7 +196,7 @@ export default function AddDepartmentPage() {
 
             <button
               type="button"
-              onClick={() => router.push("/departments")}
+              onClick={() => router.push("/admin/departments")}
               className="rounded-lg border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
             >
               Cancel

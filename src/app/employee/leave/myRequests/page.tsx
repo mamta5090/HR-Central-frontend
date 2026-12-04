@@ -114,6 +114,21 @@ export default function MyRequestsPage() {
                       Rejected: {req.rejectionReason}
                     </p>
                   )}
+                  {req.status === "APPROVED" && req.approvalRemarks && (
+                    <p className="mt-0.5 text-[10px] text-green-700 line-clamp-1">
+                      {req.approvalRemarks}
+                    </p>
+                  )}
+                  {req.documentUrl && (
+                    <a
+                      href={req.documentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block text-[10px] font-medium text-blue-600 hover:underline"
+                    >
+                      Supporting document
+                    </a>
+                  )}
                 </div>
 
                 {/* Status */}
@@ -132,6 +147,23 @@ export default function MyRequestsPage() {
                       <XCircle size={12} />
                       Cancel
                     </button>
+                  )}
+                  {req.approvalHistory && req.approvalHistory.length > 0 && (
+                    <details className="mt-2 text-[10px] text-slate-500">
+                      <summary className="cursor-pointer font-medium text-blue-600">
+                        Approval history
+                      </summary>
+                      <div className="mt-1 space-y-1">
+                        {req.approvalHistory.map((event) => (
+                          <p key={event.id}>
+                            {event.action} · {event.actor?.name || "System"}
+                            {event.remarks ? ` · ${event.remarks}` : ""}
+                            {" · "}
+                            {formatDate(event.createdAt)}
+                          </p>
+                        ))}
+                      </div>
+                    </details>
                   )}
                 </div>
               </div>

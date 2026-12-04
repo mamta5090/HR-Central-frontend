@@ -115,11 +115,11 @@ function ResetPasswordContent() {
 
             <div>
               <div className="text-[26px] leading-none font-bold tracking-wide text-[#333]">
-                JABIT
+                HR
               </div>
 
               <div className="text-[7px] tracking-[2px] text-gray-500">
-                SOFT PRIVATE LIMITED
+                Central
               </div>
             </div>
 
@@ -166,7 +166,7 @@ function ResetPasswordContent() {
                         text-[#a900ff]
                       "
                     >
-                      Jabit
+                      HR-Central
                     </div>
 
               
@@ -540,11 +540,11 @@ function ResetPasswordContent() {
                 <div className="mb-3">
 
                   <span className="text-[15px] font-bold text-[#4b1a75]">
-                    Jabit
+                    HR
                   </span>
 
                   <span className="text-[15px] font-bold text-[#a900ff]">
-                    soft
+                    Central
                   </span>
 
                   <span className="text-[8px] text-[#a900ff] ml-1">
@@ -688,7 +688,7 @@ function ResetPasswordContent() {
                   </h3>
 
                   <p className="text-[12px] text-gray-400 mt-1">
-                    Jabit HR makes everyday work simpler.
+                    HR-Central makes everyday work simpler.
                   </p>
 
                   <div className="w-2 h-2 bg-[#63a8eb] rounded-full mx-auto mt-7" />
@@ -711,7 +711,7 @@ function ResetPasswordContent() {
       <footer className="h-[65px] flex items-center justify-center bg-white">
 
         <p className="text-[10px] text-[#9aa9bb]">
-          © Jabit Soft Private Limited | Privacy Policy | Terms of Service
+     HR-Central
         </p>
 
       </footer>

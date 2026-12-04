@@ -1,17 +1,32 @@
-export interface Department {
-  id: number;
+export type DepartmentStatus = "ACTIVE" | "INACTIVE";
+
+export interface DepartmentHead {
+  id: string;
   name: string;
-  description: string;
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  description: string | null;
+  status: boolean;
+  headId: string | null;
+  head: DepartmentHead | null;
+  _count?: { users: number };
   createdAt: string;
   updatedAt: string;
 }
 
-export interface CreateDepartmentPayload {
-  name: string;
-  description: string;
+export interface DepartmentListParams {
+  search?: string;
+  status?: DepartmentStatus | "";
 }
 
-export interface UpdateDepartmentPayload {
+export interface CreateDepartmentPayload {
   name: string;
-  description: string;
+  description?: string | null;
+  headId?: string | null;
+  status?: boolean;
 }
+
+export type UpdateDepartmentPayload = Partial<CreateDepartmentPayload>;

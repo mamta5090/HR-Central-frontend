@@ -13,14 +13,19 @@ import {
   approveLeaveRequest,
   rejectLeaveRequest,
   cancelLeaveRequest,
+  getLeaveReport,
 } from "@/services/leaveRequest.service";
 
-import { ApplyLeavePayload } from "@/types/leaveRequest";
+import {
+  ApplyLeavePayload,
+  LeaveRequestFilters,
+} from "@/types/leaveRequest";
 
 export const leaveRequestKeys = {
   all: ["leaveRequests"] as const,
 
   mine: () => [...leaveRequestKeys.all, "mine"] as const,
+  report: (year: number) => [...leaveRequestKeys.all, "report", year] as const,
 };
 
 export const useMyLeaveRequests = () => {
@@ -30,12 +35,21 @@ export const useMyLeaveRequests = () => {
   });
 };
 
-export const useAllLeaveRequests = () => {
+export const useAllLeaveRequests = (filters?: LeaveRequestFilters) => {
   return useQuery({
-    queryKey: [...leaveRequestKeys.all, "all"],
-    queryFn: getAllLeaveRequests,
+    queryKey: [...leaveRequestKeys.all, "all", filters],
+    queryFn: () => getAllLeaveRequests(filters),
   });
 };
+
+export const useLeaveReport = (
+  year: number,
+  filters?: LeaveRequestFilters
+) =>
+  useQuery({
+    queryKey: [...leaveRequestKeys.report(year), filters],
+    queryFn: () => getLeaveReport(year, filters),
+  });
 
 export const useApplyLeave = () => {
   const queryClient = useQueryClient();
@@ -60,12 +74,14 @@ export const useApproveLeaveRequest = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => approveLeaveRequest(id),
+    mutationFn: ({ id, approvalRemarks }: { id: string; approvalRemarks?: string }) =>
+      approveLeaveRequest(id, approvalRemarks),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: leaveRequestKeys.all,
       });
+      queryClient.invalidateQueries({ queryKey: ["leaveBalances"] });
     },
   });
 };
@@ -81,6 +97,7 @@ export const useRejectLeaveRequest = () => {
       queryClient.invalidateQueries({
         queryKey: leaveRequestKeys.all,
       });
+      queryClient.invalidateQueries({ queryKey: ["leaveBalances"] });
     },
   });
 };

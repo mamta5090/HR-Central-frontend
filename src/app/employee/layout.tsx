@@ -9,6 +9,7 @@ import {
   ClipboardList,
   WalletCards,
   CalendarDays,
+  CalendarClock,
   Clock3,
   FileText,
   Users,
@@ -113,6 +114,7 @@ export default function EmployeeLayout({
 
   const [openLeave, setOpenLeave] = useState(true);
   const [openAttendance, setOpenAttendance] = useState(false);
+  const [openSalary, setOpenSalary] = useState(false);
 
   const { data: currentUser } = useCurrentUser();
 
@@ -135,10 +137,10 @@ export default function EmployeeLayout({
         <div className="flex h-16 items-center border-b border-slate-100 px-6">
           <Link href="/employee" className="flex flex-col">
             <span className="text-lg font-bold tracking-wider text-slate-900">
-              JABIT
+              HR
             </span>
             <span className="text-[9px] font-semibold tracking-widest text-slate-400">
-              SOFT PRIVATE LIMITED
+              Central
             </span>
           </Link>
         </div>
@@ -200,11 +202,27 @@ export default function EmployeeLayout({
             hasArrow
           />
 
-          <SidebarItem
-            icon={<WalletCards size={17} />}
-            label="Salary"
-            hasArrow
-          />
+          {currentUser?.role === "EMPLOYEE" && (
+            <div>
+              <SidebarItem
+                icon={<WalletCards size={17} />}
+                label="Salary"
+                hasArrow
+                isOpen={openSalary}
+                active={pathname.startsWith("/employee/payslips")}
+                onClick={() => setOpenSalary((prev) => !prev)}
+              />
+              {openSalary && (
+                <div className="ml-7 mt-1 space-y-0.5 border-l border-slate-200 pl-3">
+                  <SubMenuItem
+                    label="My Payslips"
+                    href="/employee/payslips"
+                    active={pathname === "/employee/payslips"}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Leave Accordion */}
           <div>
@@ -280,6 +298,13 @@ export default function EmployeeLayout({
             label="Document Center"
             href="/employee/documents"
             active={pathname.startsWith("/employee/documents")}
+          />
+
+          <SidebarItem
+            icon={<CalendarClock size={17} />}
+            label="My Interviews"
+            href="/employee/interviews"
+            active={pathname.startsWith("/employee/interviews")}
           />
 
           <SidebarItem

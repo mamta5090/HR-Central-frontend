@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -10,7 +11,10 @@ import {
   ChevronDown,
   Menu,
   CalendarDays,
+  Clock3,
   X,
+  Banknote,
+  BriefcaseBusiness,
 } from "lucide-react";
 
 /* =========================================================
@@ -183,7 +187,7 @@ export default function DashboardLayout({
                 {/* Brand Text */}
                 <div>
                   <h1 className="text-[17px] font-bold tracking-tight text-[#111827]">
-                    JabitSoft
+                    HR-Central
                   </h1>
 
                   <p className="text-[9px] font-medium text-[#9CA3AF]">
@@ -256,6 +260,13 @@ export default function DashboardLayout({
                 />
 
                 <SidebarItem
+                  icon={<Clock3 size={17} />}
+                  label="Attendance"
+                  href="/admin/attendance"
+                  active={pathname.startsWith("/admin/attendance")}
+                />
+
+                <SidebarItem
                   icon={<CalendarDays size={17} />}
                   label="Leave"
                   active={pathname.startsWith("/admin/leave-")}
@@ -280,6 +291,25 @@ export default function DashboardLayout({
                     ))}
                   </div>
                 )}
+
+                <SidebarItem
+                  icon={<Banknote size={17} />}
+                  label="Payroll"
+                  href="/admin/payroll"
+                  active={pathname === "/admin/payroll"}
+                />
+                <SidebarItem
+                  icon={<BriefcaseBusiness size={17} />}
+                  label="Recruitment"
+                  href="/admin/recruitment"
+                  active={pathname.startsWith("/admin/recruitment")}
+                />
+                <SidebarItem
+                  icon={<Users size={17} />}
+                  label="Salary Setup"
+                  href="/admin/payroll/salaries"
+                  active={pathname.startsWith("/admin/payroll/salaries")}
+                />
               </nav>
             </div>
 
@@ -300,11 +330,6 @@ export default function DashboardLayout({
             ================================================= */}
 
           
-
-            {/* =================================================
-                PROFILE
-            ================================================= */}
-
           </div>
         </aside>
 

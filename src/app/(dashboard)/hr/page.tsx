@@ -24,7 +24,7 @@ const modules = [
   {
     title: "Leave",
     description: "Review and respond to leave requests.",
-    href: "#leave",
+    href: "/admin/leave-requests",
     detail: "Approve or reject leave",
   },
   {
@@ -36,7 +36,7 @@ const modules = [
   {
     title: "Recruitment",
     description: "Track recruitment and open positions.",
-    href: "#recruitment",
+    href: "/admin/recruitment",
     detail: "Recruitment overview",
   },
   {
@@ -50,16 +50,14 @@ const modules = [
 const teamTools = [
   { title: "View team members", href: "/employees", icon: <Users size={18} /> },
   { title: "Team attendance", href: "#team-attendance", icon: <CalendarDays size={18} /> },
-  { title: "Approve/reject leave", href: "#leave", icon: <CalendarCheck size={18} /> },
+  { title: "Approve/reject leave", href: "/admin/leave-requests", icon: <CalendarCheck size={18} /> },
   { title: "Manage team goals", href: "#goals", icon: <Target size={18} /> },
   { title: "Performance reviews", href: "#performance", icon: <ChartNoAxesCombined size={18} /> },
 ];
 
 const emptyStates = [
   { id: "team-attendance", title: "Team attendance" },
-  { id: "leave", title: "Leave requests" },
   { id: "payroll", title: "Payroll" },
-  { id: "recruitment", title: "Recruitment" },
   { id: "reports", title: "Reports" },
   { id: "goals", title: "Team goals" },
   { id: "performance", title: "Performance reviews" },

@@ -1,6 +1,9 @@
 "use client";
 
 import React from "react";
+import { useState } from "react";
+import Link from "next/link";
+import axios from "axios";
 import {
   CalendarCheck,
   CalendarOff,
@@ -13,6 +16,14 @@ import {
   Sparkles,
   Calendar as CalendarIcon,
 } from "lucide-react";
+import {
+  useCheckIn,
+  useCheckOut,
+  useMyAttendance,
+  useTodayAttendance,
+} from "@/hooks/useAttendance";
+import { useMyLeaveBalances } from "@/hooks/useLeaveBalances";
+import { useMyLeaveRequests } from "@/hooks/useLeaveRequests";
 
 interface Holiday {
   date: string;
@@ -22,6 +33,65 @@ interface Holiday {
 }
 
 export default function EmployeeDashboard() {
+  const todayQuery = useTodayAttendance();
+  const monthQuery = useMyAttendance();
+  const leaveBalancesQuery = useMyLeaveBalances();
+  const leaveRequestsQuery = useMyLeaveRequests();
+  const checkInMutation = useCheckIn();
+  const checkOutMutation = useCheckOut();
+  const [attendanceError, setAttendanceError] = useState("");
+  const today = todayQuery.data;
+  const attendance = today?.attendance;
+  const monthSummary = monthQuery.data?.summary;
+  const leaveBalances = leaveBalancesQuery.data ?? [];
+  const leaveRequests = leaveRequestsQuery.data ?? [];
+  const leaveRemaining = leaveBalances.reduce((sum, balance) => sum + Number(balance.remaining), 0);
+  const pendingLeaveCount = leaveRequests.filter((request) => request.status === "PENDING").length;
+  const approvedLeaveCount = leaveRequests.filter((request) => request.status === "APPROVED").length;
+  const rejectedLeaveCount = leaveRequests.filter((request) => request.status === "REJECTED").length;
+  const isCheckedIn = Boolean(attendance?.checkInAt && !attendance.checkOutAt);
+  const isCompleted = Boolean(attendance?.checkOutAt);
+  const attendanceStatus =
+    today?.status === "NOT_MARKED"
+      ? "Not checked in"
+      : today?.status === "ON_LEAVE"
+        ? "On Leave"
+        : today?.status
+          ? today.status.replace("_", " ")
+          : todayQuery.isError
+            ? "Unavailable"
+            : "Loading";
+  const formatAttendanceTime = (value: string | null | undefined) =>
+    value
+      ? new Intl.DateTimeFormat("en-IN", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        }).format(new Date(value))
+      : "--:--";
+  const formatWorkingTime = (minutes = 0) =>
+    `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+
+  const handleAttendanceAction = async (action: "check-in" | "check-out") => {
+    setAttendanceError("");
+    try {
+      if (action === "check-in") {
+        await checkInMutation.mutateAsync();
+      } else {
+        await checkOutMutation.mutateAsync();
+      }
+    } catch (error) {
+      setAttendanceError(
+        axios.isAxiosError<{ message?: string }>(error)
+          ? error.response?.data?.message || error.message
+          : error instanceof Error
+            ? error.message
+            : "Attendance action failed."
+      );
+    }
+  };
+
   const upcomingHolidays: Holiday[] = [
     {
       date: "26",
@@ -89,27 +159,29 @@ export default function EmployeeDashboard() {
         <DashboardCard
           icon={<CalendarCheck className="h-5 w-5" />}
           title="Attendance"
-          value="22 Days"
-          subtitle="Present this month"
+          value={monthSummary ? `${monthSummary.present + monthSummary.late} Days` : "—"}
+          subtitle="Present or late this month"
           iconBg="bg-emerald-50"
           iconColor="text-emerald-600"
-          badgeText="+2 vs last month"
+          badgeText={monthSummary ? `${monthSummary.halfDay} half day` : undefined}
           badgeColor="text-emerald-700 bg-emerald-100/60"
         />
 
         <DashboardCard
           icon={<CalendarOff className="h-5 w-5" />}
           title="Leave Balance"
-          value="12 Days"
-          subtitle="Available for use"
+          value={leaveBalancesQuery.isLoading ? "—" : `${leaveRemaining} Days`}
+          subtitle="Available this year"
           iconBg="bg-amber-50"
           iconColor="text-amber-600"
+          badgeText={`${pendingLeaveCount} pending`}
+          badgeColor="text-amber-700 bg-amber-100/60"
         />
 
         <DashboardCard
           icon={<Clock3 className="h-5 w-5" />}
           title="Working Hours"
-          value="7h 42m"
+          value={today ? formatWorkingTime(today.workingMinutes) : "—"}
           subtitle="Logged today"
           iconBg="bg-blue-50"
           iconColor="text-blue-600"
@@ -138,38 +210,38 @@ export default function EmployeeDashboard() {
                   Today&apos;s Attendance
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Real-time status tracking for Monday, 24 Aug
+                  Live attendance status and working time
                 </p>
               </div>
 
-              <button
-                type="button"
+              <Link
+                href="/employee/attendance"
                 className="text-xs font-semibold text-blue-600 transition hover:text-blue-700"
               >
                 View Logs
-              </button>
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-3">
               <AttendanceBox
                 title="Check In"
-                value="09:32 AM"
-                status="On Time"
-                statusBadgeClass="bg-emerald-50 text-emerald-700 border-emerald-200"
+                value={formatAttendanceTime(attendance?.checkInAt)}
+                status={attendance?.status === "LATE" ? "Late" : attendance?.checkInAt ? "Checked in" : "Not checked in"}
+                statusBadgeClass={attendance?.checkInAt ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}
               />
 
               <AttendanceBox
                 title="Check Out"
-                value="--:--"
-                status="Not Checked Out"
-                statusBadgeClass="bg-slate-100 text-slate-600 border-slate-200"
+                value={formatAttendanceTime(attendance?.checkOutAt)}
+                status={attendance?.checkOutAt ? "Checked out" : "Not checked out"}
+                statusBadgeClass={attendance?.checkOutAt ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}
               />
 
               <AttendanceBox
                 title="Working Time"
-                value="7h 42m"
-                status="In Progress"
-                statusBadgeClass="bg-blue-50 text-blue-700 border-blue-200"
+                value={today ? formatWorkingTime(today.workingMinutes) : "—"}
+                status={isCompleted ? "Complete" : isCheckedIn ? "In Progress" : "Not started"}
+                statusBadgeClass={isCheckedIn ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-slate-100 text-slate-600 border-slate-200"}
               />
             </div>
           </div>
@@ -182,20 +254,33 @@ export default function EmployeeDashboard() {
               </div>
               <div>
                 <p className="text-xs font-medium text-slate-500">
-                  Current Status
+                  Today&apos;s Status
                 </p>
                 <p className="text-xs font-semibold text-slate-800">
-                  Present & Logged In
+                  {attendanceStatus}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              className="inline-flex items-center justify-center rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-semibold text-blue-600 shadow-xs transition hover:bg-blue-50 active:bg-blue-100"
-            >
-              Check Out
-            </button>
+            <div className="flex flex-col items-end gap-2">
+              <button
+                type="button"
+                disabled={todayQuery.isLoading || checkInMutation.isPending || checkOutMutation.isPending || isCheckedIn || isCompleted}
+                onClick={() => void handleAttendanceAction("check-in")}
+                className="inline-flex items-center justify-center rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-semibold text-blue-600 shadow-xs transition hover:bg-blue-50 active:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {checkInMutation.isPending ? "Checking in..." : "Check In"}
+              </button>
+              <button
+                type="button"
+                disabled={!isCheckedIn || checkOutMutation.isPending}
+                onClick={() => void handleAttendanceAction("check-out")}
+                className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {checkOutMutation.isPending ? "Checking out..." : "Check Out"}
+              </button>
+              {attendanceError && <p role="alert" className="max-w-56 text-right text-xs text-red-600">{attendanceError}</p>}
+            </div>
           </div>
         </div>
 
@@ -260,35 +345,36 @@ export default function EmployeeDashboard() {
                 <p className="text-xs text-slate-500">Current leave quota</p>
               </div>
 
-              <button
-                type="button"
+              <Link
+                href="/employee/leave/leaveApply"
                 className="text-xs font-semibold text-blue-600 transition hover:text-blue-700"
               >
                 Apply Leave
-              </button>
+              </Link>
             </div>
 
             <div className="space-y-5 p-6">
-              <LeaveProgress
-                title="Casual Leave"
-                used={3}
-                total={6}
-                barColor="bg-blue-500"
-              />
-
-              <LeaveProgress
-                title="Sick Leave"
-                used={1}
-                total={6}
-                barColor="bg-emerald-500"
-              />
-
-              <LeaveProgress
-                title="Earned Leave"
-                used={2}
-                total={10}
-                barColor="bg-amber-500"
-              />
+              <p className="text-[11px] text-slate-500">
+                {pendingLeaveCount} pending · {approvedLeaveCount} approved · {rejectedLeaveCount} rejected
+              </p>
+              {leaveBalancesQuery.isLoading ? (
+                <p className="text-xs text-slate-400">Loading leave balances…</p>
+              ) : leaveBalances.length ? (
+                leaveBalances.map((balance) => (
+                  <LeaveProgress
+                    key={balance.id}
+                    title={balance.leaveType?.name || "Leave"}
+                    used={Number(balance.used)}
+                    pending={Number(balance.pending)}
+                    total={Number(balance.allocated)}
+                    remaining={Number(balance.remaining)}
+                  />
+                ))
+              ) : (
+                <p className="text-xs text-slate-400">
+                  No leave balances have been configured for this year.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -480,25 +566,31 @@ function ProfileRow({ label, value }: { label: string; value: string }) {
 interface LeaveProgressProps {
   title: string;
   used: number;
+  pending?: number;
   total: number;
+  remaining?: number;
   barColor?: string;
 }
 
 function LeaveProgress({
   title,
   used,
+  pending = 0,
   total,
+  remaining,
   barColor = "bg-blue-600",
 }: LeaveProgressProps) {
-  const remaining = total - used;
-  const percentage = Math.min((used / total) * 100, 100);
+  const available = remaining ?? Math.max(0, total - used - pending);
+  const percentage = total > 0
+    ? Math.min(((used + pending) / total) * 100, 100)
+    : 0;
 
   return (
     <div>
       <div className="mb-1.5 flex justify-between text-xs">
         <span className="font-medium text-slate-700">{title}</span>
         <span className="font-semibold text-slate-500">
-          {remaining} of {total} days left
+          {available} of {total} days left
         </span>
       </div>
 
@@ -508,6 +600,9 @@ function LeaveProgress({
           style={{ width: `${percentage}%` }}
         />
       </div>
+      <p className="mt-1 text-[10px] text-slate-400">
+        Used {used} · Pending {pending}
+      </p>
     </div>
   );
 }

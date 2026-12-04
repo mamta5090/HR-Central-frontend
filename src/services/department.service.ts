@@ -1,70 +1,56 @@
 import { api } from "@/lib/axios";
-
 import type {
-  Department,
   CreateDepartmentPayload,
+  Department,
+  DepartmentListParams,
   UpdateDepartmentPayload,
 } from "@/types/department";
 
+interface DepartmentResponse {
+  success: boolean;
+  message?: string;
+  department: Department;
+}
 
-export const getDepartments = async (): Promise<
-  Department[]
-> => {
-  const response = await api.get<{
-    success: boolean;
-    message?: string;
-    departments: Department[];
-  }>("/departments");
+interface DepartmentsResponse {
+  success: boolean;
+  message?: string;
+  departments: Department[];
+}
 
-  return response.data.departments || [];
+export const getDepartments = async (
+  params: DepartmentListParams = {}
+): Promise<Department[]> => {
+  const response = await api.get<DepartmentsResponse>("/departments", { params });
+  return response.data.departments;
 };
 
-
-export const getDepartmentById = async (
-  id: number
-): Promise<Department> => {
-  const response = await api.get(
+export const getDepartmentById = async (id: string): Promise<Department> => {
+  const response = await api.get<DepartmentResponse>(
     `/departments/get-department/${id}`
   );
-
-  return response.data;
+  return response.data.department;
 };
-
 
 export const createDepartment = async (
   data: CreateDepartmentPayload
 ): Promise<Department> => {
-  const response = await api.post(
-    "/departments",
-    data
-  );
-
-  return response.data;
+  const response = await api.post<DepartmentResponse>("/departments", data);
+  return response.data.department;
 };
-
 
 export const updateDepartment = async ({
   id,
   data,
 }: {
-  id: number;
+  id: string;
   data: UpdateDepartmentPayload;
 }): Promise<Department> => {
-  const response = await api.put(
-    `/departments/${id}`,
-    data
-  );
-
-  return response.data;
+  const response = await api.put<DepartmentResponse>(`/departments/${id}`, data);
+  return response.data.department;
 };
 
-
-export const deleteDepartment = async (
-  id: number
-) => {
-  const response = await api.delete(
-    `/departments/${id}`
-  );
-
-  return response.data;
+export const deleteDepartment = async (id: string): Promise<Department> => {
+  const response = await api.delete<DepartmentResponse>(`/departments/${id}`);
+  return response.data.department;
 };

@@ -798,14 +798,11 @@ export default function LoginPage() {
         --------------------------------------------------- */
 
         setTimeout(() => {
-          if (data.user.role === "ADMIN" || data.user.role === "HR") {
-            console.log("Redirecting HR administrator...");
+          if (data.user.role === "ADMIN") {
             router.push("/admin");
-          } else if (data.user.role === "MANAGER") {
-            console.log("Redirecting MANAGER...");
-            router.push("/employees");
-          } else if (data.user.role === "EMPLOYEE") {
-            console.log("Redirecting EMPLOYEE...");
+          } else if (data.user.role === "HR" || data.user.role === "MANAGER") {
+            router.push("/hr");
+          } else {
             router.push("/employee/profile");
           }
         }, 1000);
@@ -846,7 +843,7 @@ export default function LoginPage() {
 
         <div className="flex items-center gap-1">
 
-          {/* Jabit symbol */}
+        
 
           <div
             className="
@@ -872,7 +869,7 @@ export default function LoginPage() {
                 text-[#333]
               "
             >
-              JABIT
+              HR
             </div>
 
             <div
@@ -954,7 +951,7 @@ export default function LoginPage() {
                         text-[#a900ff]
                       "
                     >
-                      Jabit
+                      HR
                     </div>
 
                   
@@ -1008,7 +1005,7 @@ export default function LoginPage() {
                   >
                     Sign in to continue to your
                     <br />
-                    Jabit HR workspace.
+                    HR-Central workspace.
                   </p>
 
                 </div>
@@ -1523,7 +1520,7 @@ export default function LoginPage() {
                       text-[#4b1a75]
                     "
                   >
-                    Jabit
+                    HR
                   </span>
 
                   <span
@@ -1533,7 +1530,7 @@ export default function LoginPage() {
                       text-[#a900ff]
                     "
                   >
-                    soft
+                    Central
                   </span>
 
                   <span
@@ -1819,7 +1816,7 @@ export default function LoginPage() {
             text-[#9aa9bb]
           "
         >
-          © Jabit Soft Private Limited | Privacy Policy | Terms of Service
+          HR-Central
         </p>
 
       </footer>

@@ -833,7 +833,7 @@ export default function LoginPage() {
   ========================================================= */
 
   return (
-    <div className="min-h-screen bg-white text-[#4b5563]">
+    <div className="min-h-screen bg-slate-50/50 text-[#4b5563]">
 
       {/* =====================================================
           HEADER

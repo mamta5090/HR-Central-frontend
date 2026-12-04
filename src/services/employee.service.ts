@@ -2,6 +2,8 @@ import { api } from "@/lib/axios";
 
 import type {
   Employee,
+  EmployeeFilters,
+  EmployeeListResult,
   CreateEmployeePayload,
   EmployeeDocument,
   EmployeeListParams,

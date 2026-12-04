@@ -51,7 +51,7 @@ export default function LeaveBalancePage() {
   const years = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() - i);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800 antialiased">
+    <div className="flex min-h-screen flex-col bg-slate-50/50 text-slate-800 antialiased">
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header & Top Controls */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -319,7 +319,7 @@ export default function DepartmentEmployeesPage() {
     designationLoading
   ) {
     return (
-      <main className="min-h-screen w-full bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
+      <main className="min-h-screen w-full bg-slate-50/50 p-5 sm:p-7 lg:p-8">
         <div className="flex min-h-[300px] items-center justify-center">
           <div className="text-center">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-[#2563eb]" />
@@ -355,7 +355,7 @@ export default function DepartmentEmployeesPage() {
   ======================================================= */
 
   return (
-    <main className="min-h-screen w-full bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
+    <main className="min-h-screen w-full bg-slate-50/50 p-5 sm:p-7 lg:p-8">
       <div className="mx-auto w-full max-w-7xl">
 
         {/* =================================================

@@ -102,7 +102,7 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#4b5563]">
+    <div className="min-h-screen bg-slate-50/50 text-[#4b5563]">
 
       {/* =====================================================
           HEADER
@@ -728,7 +728,7 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="min-h-screen flex items-center justify-center bg-slate-50/50">
           <Loader2
             size={22}
             className="animate-spin text-[#3e8dde]"

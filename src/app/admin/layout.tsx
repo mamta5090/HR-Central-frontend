@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -143,8 +144,8 @@ export default function DashboardLayout({
   ];
 
   return (
-    <main className="min-h-screen bg-[#F3F4F6] text-[#171717]">
-      <div className="flex min-h-screen w-full overflow-hidden border border-[#E5E7EB] bg-white shadow-[0_18px_50px_rgba(0,0,0,0.08)]">
+    <main className="min-h-screen bg-slate-50/50 text-[#171717]">
+      <div className="flex min-h-screen w-full overflow-hidden border border-[#E5E7EB] bg-slate-50/50 shadow-[0_18px_50px_rgba(0,0,0,0.08)]">
         {/* =====================================================
             MOBILE OVERLAY
         ===================================================== */}
@@ -316,11 +317,7 @@ export default function DashboardLayout({
                 OTHER MENU
             ================================================= */}
 
-            <div className="mt-8">
-              <p className="mb-3 px-2 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF]">
-                Other
-              </p>
-            </div>
+           
 
             {/* =================================================
                 SPACER

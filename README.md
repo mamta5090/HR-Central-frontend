@@ -2,17 +2,44 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+The frontend sends API requests to `http://localhost:5000/api` by default.
+From the workspace root, start both the frontend and backend with:
 
 ```bash
+cd frontend/HRM-frontend
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+
+Ensure `HRM-backend/.env` is configured first; see `HRM-backend/.env.example`.
+To run only the frontend, use `npm run dev:web`.
+
+After the database is migrated, seed or update the administrator from the
+backend environment file by running `npx prisma db seed` in `HRM-backend`.
+This updates the password and login ID for an existing account with the same
+email address.
+
+## Employee Management
+
+The employee directory is available at `/employees`; employee self-service is
+available at `/employee/profile`. Admin and HR users can create, edit, and
+deactivate employees. Managers can only view their assigned team, while
+employees can view and update their own name, phone, and location.
+
+Employee APIs are mounted under `/api/employees`:
+
+- `GET /` supports `search`, `departmentId`, `status`, `employmentType`, `page`,
+  and `limit`.
+- `GET /:id`, `POST /`, `PUT /:id`, and `DELETE /:id` provide employee
+  details and management. Delete deactivates the account rather than removing
+  its records.
+- `GET /me` and `PUT /me` provide permitted self-service profile access.
+- `POST /:id/profile-picture` and `POST /:id/documents` accept multipart
+  uploads (up to 10 MB); `DELETE /documents/:documentId` removes a document.
+
+The employee schema change is in
+`HRM-backend/prisma/migrations/20261204065101_employee_management`. Apply
+pending migrations with `npx prisma migrate deploy` before deploying the
+backend.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 

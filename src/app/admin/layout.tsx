@@ -1,18 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
   LayoutDashboard,
   Users,
   WalletCards,
-  Search,
   ChevronDown,
   Menu,
-  PanelLeftClose,
-  PanelLeft,
   CalendarDays,
+  X,
 } from "lucide-react";
 
 /* =========================================================
@@ -124,9 +122,13 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const [leaveOpen, setLeaveOpen] = useState(true);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
 
   const isActive = (path: string) => pathname === path;
   const leaveItems = [
@@ -190,13 +192,13 @@ export default function DashboardLayout({
                 </div>
               </div>
 
-              {/* Desktop Close Sidebar */}
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="hidden rounded-lg p-1.5 text-[#9CA3AF] transition hover:bg-[#F3F4F6] hover:text-[#2563EB] lg:block"
+                aria-label="Close navigation"
+                className="rounded-lg p-1.5 text-[#9CA3AF] transition hover:bg-[#F3F4F6] hover:text-[#2563EB] lg:hidden"
               >
-                <PanelLeftClose size={16} />
+                <X size={16} />
               </button>
             </div>
 
@@ -311,103 +313,17 @@ export default function DashboardLayout({
         ===================================================== */}
 
         <section className="min-w-0 flex-1">
-          {/* ===================================================
-              HEADER
-          =================================================== */}
-
-          <header className="flex items-center justify-between border-b border-[#E5E7EB] bg-white px-5 py-4 sm:px-7 lg:px-8">
-            {/* LEFT SIDE */}
-
-            <div className="flex items-center gap-3">
-              {/* Mobile Sidebar Button */}
-
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="rounded-lg border border-[#E5E7EB] p-2 text-[#6B7280] transition hover:bg-[#F8FAFC] hover:text-[#2563EB] lg:hidden"
-              >
-                <Menu size={18} />
-              </button>
-
-              {/* Desktop Sidebar Open Button */}
-
-              {!sidebarOpen && (
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(true)}
-                  className="hidden rounded-lg border border-[#E5E7EB] p-2 text-[#6B7280] transition hover:bg-[#F8FAFC] hover:text-[#2563EB] lg:block"
-                >
-                  <PanelLeft size={17} />
-                </button>
-              )}
-
-              {/* Page Title */}
-
-              <h2 className="text-xl font-semibold tracking-tight text-[#111827] sm:text-2xl">
-                {pathname === "/admin" && "Dashboard"}
-
-                {pathname === "/hr" && "HR Workspace"}
-
-                {pathname === "/admin/departments" &&
-                  "Departments"}
-
-                {pathname === "/admin/designations" &&
-                  "Designations"}
-
-                {pathname === "/admin/employees/add" &&
-                  "Add Employee"}
-
-                {pathname === "/employees" && "Employees"}
-
-                {pathname === "/admin/leave-types" &&
-                  "Leave Types"}
-
-                {pathname === "/admin/leave-policies" &&
-                  "Leave Policies"}
-
-                {pathname === "/admin/leave-balances" &&
-                  "Leave Balances"}
-
-                {pathname === "/admin/leave-requests" &&
-                  "Leave Requests"}
-
-                {pathname === "/admin/leave-calendar" &&
-                  "Leave Calendar"}
-              </h2>
-            </div>
-
-            {/* =================================================
-                SEARCH
-            ================================================= */}
-
-            <div className="hidden w-[280px] items-center gap-2 rounded-lg bg-[#F8FAFC] px-3 py-2.5 sm:flex">
-              <Search
-                size={15}
-                className="text-[#9CA3AF]"
-              />
-
-              <input
-                type="text"
-                placeholder="Search"
-                className="w-full bg-transparent text-xs text-[#111827] outline-none placeholder:text-[#9CA3AF]"
-              />
-            </div>
-
-            {/* Mobile Search */}
-
+          {!sidebarOpen && (
             <button
               type="button"
-              className="rounded-lg bg-[#F8FAFC] p-2.5 text-[#6B7280] transition hover:text-[#2563EB] sm:hidden"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+              className="fixed left-4 top-4 z-20 rounded-lg border border-[#E5E7EB] bg-white p-2 text-[#6B7280] shadow-sm transition hover:text-[#2563EB] lg:hidden"
             >
-              <Search size={17} />
+              <Menu size={18} />
             </button>
-          </header>
-
-          {/* =================================================
-              PAGE CONTENT
-          ================================================= */}
-
-          {children}
+          )}
+          <div className="pt-14 lg:pt-0">{children}</div>
         </section>
       </div>
     </main>

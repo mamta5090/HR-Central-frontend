@@ -14,10 +14,7 @@ import {
   Users,
   CircleHelp,
   GitBranch,
-  ChevronDown,
   ChevronRight,
-  Bell,
-  Power,
   Settings,
 } from "lucide-react";
 import { useState } from "react";
@@ -312,56 +309,6 @@ export default function EmployeeLayout({
           MAIN CONTENT AREA
       ===================================================== */}
       <div className="flex flex-1 flex-col lg:pl-64">
-        {/* Sticky Header */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <Home size={16} />
-            </div>
-
-            <div>
-              <h1 className="text-sm font-semibold text-slate-900">
-                Employee Portal
-              </h1>
-              <p className="hidden text-xs text-slate-500 sm:block">
-                Manage your daily tasks, leaves, and attendance
-              </p>
-            </div>
-          </div>
-
-          {/* Quick Controls */}
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              className="hidden items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 sm:flex"
-            >
-              Quick Links
-              <ChevronDown size={14} className="text-slate-400" />
-            </button>
-
-            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
-
-            {/* Notification Bell */}
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="relative rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-            >
-              <Bell size={18} />
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
-            </button>
-
-            {/* Logout Action */}
-            <button
-              type="button"
-              aria-label="Logout"
-              className="rounded-full p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
-            >
-              <Power size={18} />
-            </button>
-          </div>
-        </header>
-
         {/* Page Body Injection */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

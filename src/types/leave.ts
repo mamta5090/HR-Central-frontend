@@ -72,13 +72,49 @@ export type LeavePolicy = {
   year: number;
   isActive: boolean;
   rules?: PolicyRule[];
-  assignments?: unknown[];
+  assignments?: LeavePolicyAssignment[];
   _count?: {
     rules: number;
     assignments: number;
   };
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type LeavePolicyAssignmentType =
+  | "ALL_EMPLOYEES"
+  | "DEPARTMENT"
+  | "DESIGNATION"
+  | "EMPLOYEE";
+
+export type LeavePolicyAssignment = {
+  id: string;
+  policyId: string;
+  type: LeavePolicyAssignmentType;
+  employeeId: string | null;
+  departmentId: string | null;
+  designationId: string | null;
+  employee?: { id: string; name: string; email: string } | null;
+  department?: { id: string; name: string } | null;
+  designation?: { id: string; name: string } | null;
+};
+
+export type PolicyAssignmentCandidate = {
+  id: string;
+  name: string;
+  email: string;
+  departmentId: string | null;
+  designationId: string | null;
+  department?: { id: string; name: string } | null;
+  designation?: { id: string; name: string } | null;
+};
+
+export type CreatePolicyAssignmentPayload = {
+  policyId: string;
+  type: LeavePolicyAssignmentType;
+  employeeId?: string;
+  departmentId?: string;
+  designationId?: string;
 };
 
 export type CreatePolicyPayload = {

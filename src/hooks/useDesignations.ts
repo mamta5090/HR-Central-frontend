@@ -1,155 +1,75 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
-
-import {
-  getDesignations,
-  getDesignationById,
   createDesignation,
-  updateDesignation,
   deleteDesignation,
+  getDesignationById,
+  getDesignations,
+  updateDesignation,
 } from "@/services/designation.service";
-
-import {
-  getDepartments,
-} from "@/services/department.service";
-
-import {
+import type {
   CreateDesignationPayload,
+  DesignationListParams,
   UpdateDesignationPayload,
 } from "@/types/designation";
 
-/* =========================================================
-   DESIGNATION QUERY KEYS
-========================================================= */
-
 export const designationKeys = {
   all: ["designations"] as const,
-
-  list: () =>
-    [...designationKeys.all, "list"] as const,
-
-  detail: (id: string) =>
-    [...designationKeys.all, "detail", id] as const,
+  list: (params: DesignationListParams = {}) =>
+    [...designationKeys.all, "list", params] as const,
+  detail: (id: string) => [...designationKeys.all, "detail", id] as const,
 };
 
-/* =========================================================
-   DEPARTMENT QUERY KEYS
-========================================================= */
-
-export const departmentKeys = {
-  all: ["departments"] as const,
-
-  list: () =>
-    [...departmentKeys.all, "list"] as const,
-
-  detail: (id: string) =>
-    [...departmentKeys.all, "detail", id] as const,
+const invalidateDesignationData = async (
+  queryClient: ReturnType<typeof useQueryClient>
+) => {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: designationKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ["employees"] }),
+  ]);
 };
 
-/* =========================================================
-   GET ALL DESIGNATIONS
-========================================================= */
-
-export const useDesignations = () => {
-  return useQuery({
-    queryKey: designationKeys.list(),
-    queryFn: getDesignations,
+export const useDesignations = (params: DesignationListParams = {}) =>
+  useQuery({
+    queryKey: designationKeys.list(params),
+    queryFn: () => getDesignations(params),
   });
-};
 
-/* =========================================================
-   GET DESIGNATION BY ID
-========================================================= */
-
-export const useDesignation = (id?: string) => {
-  return useQuery({
+export const useDesignation = (id?: string) =>
+  useQuery({
     queryKey: designationKeys.detail(id || ""),
-    queryFn: () => getDesignationById(id as string),
-    enabled: !!id,
+    queryFn: () => {
+      if (!id) throw new Error("A designation ID is required");
+      return getDesignationById(id);
+    },
+    enabled: Boolean(id),
   });
-};
-
-/* =========================================================
-   CREATE DESIGNATION
-========================================================= */
 
 export const useCreateDesignation = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: (
-      data: CreateDesignationPayload
-    ) => createDesignation(data),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: designationKeys.list(),
-      });
-    },
+    mutationFn: (data: CreateDesignationPayload) => createDesignation(data),
+    onSuccess: () => invalidateDesignationData(queryClient),
   });
 };
-
-/* =========================================================
-   UPDATE DESIGNATION
-========================================================= */
 
 export const useUpdateDesignation = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: UpdateDesignationPayload;
-    }) => updateDesignation(id, data),
-
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: designationKeys.list(),
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: designationKeys.detail(
-          variables.id
-        ),
-      });
+    mutationFn: ({ id, data }: { id: string; data: UpdateDesignationPayload }) =>
+      updateDesignation(id, data),
+    onSuccess: (_, { id }) => {
+      void invalidateDesignationData(queryClient);
+      void queryClient.invalidateQueries({ queryKey: designationKeys.detail(id) });
     },
   });
 };
-
-/* =========================================================
-   DELETE DESIGNATION
-========================================================= */
 
 export const useDeleteDesignation = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: (id: string) =>
-      deleteDesignation(id),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: designationKeys.list(),
-      });
-    },
-  });
-};
-
-/* =========================================================
-   GET ALL DEPARTMENTS
-========================================================= */
-
-export const useDepartments = () => {
-  return useQuery({
-    queryKey: departmentKeys.list(),
-    queryFn: getDepartments,
+    mutationFn: (id: string) => deleteDesignation(id),
+    onSuccess: () => invalidateDesignationData(queryClient),
   });
 };

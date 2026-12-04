@@ -799,10 +799,10 @@ export default function LoginPage() {
 
         setTimeout(() => {
           if (data.user.role === "ADMIN") {
-            console.log("Redirecting ADMIN...");
             router.push("/admin");
-          } else if (data.user.role === "EMPLOYEE") {
-            console.log("Redirecting EMPLOYEE...");
+          } else if (data.user.role === "HR" || data.user.role === "MANAGER") {
+            router.push("/hr");
+          } else {
             router.push("/employee/profile");
           }
         }, 1000);

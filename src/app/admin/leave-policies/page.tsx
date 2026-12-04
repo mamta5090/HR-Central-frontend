@@ -14,6 +14,7 @@ import {
   RefreshCw,
   FileText,
   CircleCheck,
+  Users,
 } from "lucide-react";
 
 const getErrorMessage = (
@@ -36,6 +37,8 @@ import {
   useSavePolicyRule,
   useRemovePolicyRule,
   useInitializeBalances,
+  useAssignPolicy,
+  usePolicyAssignmentCandidates,
 } from "@/hooks/useLeavePolicies";
 
 import { useActiveLeaveTypes } from "@/hooks/useLeaveTypes";
@@ -45,6 +48,7 @@ import {
   CreatePolicyPayload,
   CreatePolicyRulePayload,
   AccrualType,
+  LeavePolicyAssignmentType,
 } from "@/types/leave";
 
 const ACCRUAL_TYPES: AccrualType[] = [
@@ -96,6 +100,10 @@ export default function LeavePoliciesPage() {
   );
   const [ruleForm, setRuleForm] = useState<RuleForm>(EMPTY_RULE);
   const [ruleError, setRuleError] = useState("");
+  const [assignmentType, setAssignmentType] =
+    useState<LeavePolicyAssignmentType>("ALL_EMPLOYEES");
+  const [assignmentTarget, setAssignmentTarget] = useState("");
+  const [assignmentError, setAssignmentError] = useState("");
 
   const { data: policies = [], isLoading, isError } =
     useLeavePolicies();
@@ -108,6 +116,21 @@ export default function LeavePoliciesPage() {
   const saveRuleMutation = useSavePolicyRule();
   const removeRuleMutation = useRemovePolicyRule();
   const initMutation = useInitializeBalances();
+  const assignMutation = useAssignPolicy();
+  const { data: assignmentCandidates = [] } = usePolicyAssignmentCandidates();
+  const activeManagePolicy = managePolicy
+    ? policies.find((policy) => policy.id === managePolicy.id) ?? managePolicy
+    : null;
+
+  const assignmentTargets = assignmentType === "DEPARTMENT"
+    ? [...new Map(assignmentCandidates
+        .filter((employee) => employee.department)
+        .map((employee) => [employee.department!.id, employee.department!.name])).entries()]
+    : assignmentType === "DESIGNATION"
+      ? [...new Map(assignmentCandidates
+          .filter((employee) => employee.designation)
+          .map((employee) => [employee.designation!.id, employee.designation!.name])).entries()]
+      : [];
 
   const filtered = useMemo(() => {
     const value = search.toLowerCase().trim();
@@ -215,6 +238,9 @@ export default function LeavePoliciesPage() {
     setManagePolicy(policy);
     setRuleForm(EMPTY_RULE);
     setRuleError("");
+    setAssignmentType("ALL_EMPLOYEES");
+    setAssignmentTarget("");
+    setAssignmentError("");
   };
 
   const closeManage = () => {
@@ -305,6 +331,29 @@ export default function LeavePoliciesPage() {
       window.alert(
         getErrorMessage(error, "Failed to initialize balances.")
       );
+    }
+  };
+
+  const handleAddAssignment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!managePolicy) return;
+    setAssignmentError("");
+    if (assignmentType !== "ALL_EMPLOYEES" && !assignmentTarget) {
+      setAssignmentError("Select the employee, department, or designation.");
+      return;
+    }
+
+    try {
+      await assignMutation.mutateAsync({
+        policyId: managePolicy.id,
+        type: assignmentType,
+        ...(assignmentType === "EMPLOYEE" ? { employeeId: assignmentTarget } : {}),
+        ...(assignmentType === "DEPARTMENT" ? { departmentId: assignmentTarget } : {}),
+        ...(assignmentType === "DESIGNATION" ? { designationId: assignmentTarget } : {}),
+      });
+      setAssignmentTarget("");
+    } catch (error) {
+      setAssignmentError(getErrorMessage(error, "Failed to assign the policy."));
     }
   };
 
@@ -705,7 +754,7 @@ export default function LeavePoliciesPage() {
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
               <div>
                 <h2 className="text-base font-semibold text-gray-900">
-                  Rules — {managePolicy.name}
+                  Rules — {activeManagePolicy?.name}
                 </h2>
 
                 <p className="text-xs text-gray-400">
@@ -716,8 +765,12 @@ export default function LeavePoliciesPage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleInitialize(managePolicy)}
-                  disabled={initMutation.isPending}
+                  onClick={() => handleInitialize(activeManagePolicy ?? managePolicy)}
+                  disabled={
+                    initMutation.isPending ||
+                    !activeManagePolicy?.assignments?.length ||
+                    !activeManagePolicy?.rules?.length
+                  }
                   className="flex items-center gap-1.5 rounded-lg bg-[#0BA5F5] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#078fd4] disabled:opacity-60"
                   title="Initialize Balances"
                 >
@@ -742,6 +795,81 @@ export default function LeavePoliciesPage() {
                 </div>
               )}
 
+              <section className="mb-6 rounded-xl border border-blue-100 bg-blue-50/40 p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-800">Policy assignments</h3>
+                    <p className="mt-1 text-xs text-gray-500">Choose which staff receive this year&apos;s balances.</p>
+                  </div>
+                  <Users size={17} className="text-blue-600" />
+                </div>
+                {assignmentError && (
+                  <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{assignmentError}</p>
+                )}
+                <form onSubmit={handleAddAssignment} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
+                  <select
+                    value={assignmentType}
+                    onChange={(event) => {
+                      setAssignmentType(event.target.value as LeavePolicyAssignmentType);
+                      setAssignmentTarget("");
+                      setAssignmentError("");
+                    }}
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="ALL_EMPLOYEES">All active employees</option>
+                    <option value="DEPARTMENT">Department</option>
+                    <option value="DESIGNATION">Designation</option>
+                    <option value="EMPLOYEE">Individual employee</option>
+                  </select>
+                  {assignmentType === "ALL_EMPLOYEES" ? (
+                    <div className="flex items-center px-2 text-xs text-gray-500">Applies to active employees and managers</div>
+                  ) : (
+                    <select
+                      value={assignmentTarget}
+                      onChange={(event) => setAssignmentTarget(event.target.value)}
+                      className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="">Select a target</option>
+                      {assignmentType === "EMPLOYEE"
+                        ? assignmentCandidates.map((employee) => (
+                            <option key={employee.id} value={employee.id}>
+                              {employee.name} · {employee.email}
+                            </option>
+                          ))
+                        : assignmentTargets.map(([id, name]) => (
+                            <option key={id} value={id}>{name}</option>
+                          ))}
+                    </select>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={assignMutation.isPending}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {assignMutation.isPending ? "Adding..." : "Add assignment"}
+                  </button>
+                </form>
+                <div className="mt-3 space-y-2">
+                  {(activeManagePolicy?.assignments ?? []).map((assignment) => {
+                    const label = assignment.type === "ALL_EMPLOYEES"
+                      ? "All active employees"
+                      : assignment.type === "DEPARTMENT"
+                        ? `Department: ${assignment.department?.name ?? assignment.departmentId}`
+                        : assignment.type === "DESIGNATION"
+                          ? `Designation: ${assignment.designation?.name ?? assignment.designationId}`
+                          : `Employee: ${assignment.employee?.name ?? assignment.employeeId}`;
+                    return (
+                      <div key={assignment.id} className="rounded-lg bg-white px-3 py-2 text-xs text-gray-700">
+                        <span>{label}</span>
+                      </div>
+                    );
+                  })}
+                  {!activeManagePolicy?.assignments?.length && (
+                    <p className="text-xs text-gray-500">No staff assignments yet.</p>
+                  )}
+                </div>
+              </section>
+
               {/* EXISTING RULES */}
 
               <div className="mb-6 space-y-3">
@@ -749,13 +877,13 @@ export default function LeavePoliciesPage() {
                   Existing Rules
                 </h3>
 
-                {!managePolicy.rules ||
-                managePolicy.rules.length === 0 ? (
+                {!activeManagePolicy?.rules ||
+                activeManagePolicy.rules.length === 0 ? (
                   <p className="text-sm text-gray-400">
                     No rules configured yet.
                   </p>
                 ) : (
-                  managePolicy.rules.map((rule) => (
+                  activeManagePolicy.rules.map((rule) => (
                     <div
                       key={rule.id}
                       className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3"

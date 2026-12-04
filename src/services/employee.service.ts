@@ -3,6 +3,9 @@ import { api } from "@/lib/axios";
 import type {
   Employee,
   CreateEmployeePayload,
+  EmployeeDocument,
+  EmployeeListParams,
+  EmployeeListResult,
   UpdateEmployeePayload,
 } from "@/types/employee";
 
@@ -10,10 +13,9 @@ import type {
    RESPONSE TYPES
 ========================================================= */
 
-interface EmployeesResponse {
+interface EmployeesResponse extends EmployeeListResult {
   success: boolean;
   message?: string;
-  employees: Employee[];
 }
 
 interface EmployeeResponse {
@@ -26,12 +28,18 @@ interface EmployeeResponse {
    GET ALL EMPLOYEES
 ========================================================= */
 
-export const getEmployees = async (): Promise<Employee[]> => {
+export const getEmployees = async (
+  params: EmployeeListParams = {}
+): Promise<EmployeeListResult> => {
   const response = await api.get<EmployeesResponse>(
-    "/employees"
+    "/employees",
+    { params }
   );
 
-  return response.data.employees || [];
+  return {
+    employees: response.data.employees,
+    pagination: response.data.pagination,
+  };
 };
 
 /* =========================================================
@@ -87,4 +95,48 @@ export const deleteEmployee = async (
   id: string
 ): Promise<void> => {
   await api.delete(`/employees/${id}`);
+};
+
+export const getMyEmployeeProfile = async (): Promise<Employee> => {
+  const response = await api.get<EmployeeResponse>("/employees/me");
+  return response.data.employee;
+};
+
+export const updateMyEmployeeProfile = async (
+  data: Pick<UpdateEmployeePayload, "name" | "phone" | "location">
+): Promise<Employee> => {
+  const response = await api.put<EmployeeResponse>("/employees/me", data);
+  return response.data.employee;
+};
+
+export const uploadEmployeeProfilePicture = async (
+  id: string,
+  file: File
+): Promise<Employee> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await api.post<EmployeeResponse>(
+    `/employees/${id}/profile-picture`,
+    formData
+  );
+  return response.data.employee;
+};
+
+export const uploadEmployeeDocument = async (
+  id: string,
+  file: File
+): Promise<EmployeeDocument> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await api.post<{ success: boolean; document: EmployeeDocument }>(
+    `/employees/${id}/documents`,
+    formData
+  );
+  return response.data.document;
+};
+
+export const deleteEmployeeDocument = async (
+  documentId: string
+): Promise<void> => {
+  await api.delete(`/employees/documents/${documentId}`);
 };

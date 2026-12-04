@@ -1,221 +1,101 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import { api } from "@/lib/axios";
-import {
-  ArrowLeft,
-  Building2,
-  Save,
-} from "lucide-react";
-import { useDesignation } from "@/hooks/useDesignations";
+import { useCurrentUser } from "@/hooks/auth/useLogin";
+import { useMounted } from "@/hooks/useMounted";
+import { useCreateDepartment } from "@/hooks/useDepartments";
+import { useEmployees } from "@/hooks/useEmployees";
+import type { CreateDepartmentPayload } from "@/types/department";
+
+const fieldClass = "mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500";
 
 export default function AddDepartmentPage() {
   const router = useRouter();
-
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-
-  const [loading, setLoading] = useState(false);
+  const mounted = useMounted();
+  const { data: currentUser, isLoading: userLoading } = useCurrentUser();
+  const canManage = currentUser?.role === "ADMIN" || currentUser?.role === "HR";
+  const { data: employeesData } = useEmployees({ page: 1, limit: 100 }, canManage);
+  const createDepartment = useCreateDepartment();
+  const [form, setForm] = useState<CreateDepartmentPayload>({
+    name: "",
+    description: "",
+    headId: "",
+    status: true,
+  });
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const updateForm = <K extends keyof CreateDepartmentPayload>(
+    key: K,
+    value: CreateDepartmentPayload[K]
+  ) => setForm((current) => ({ ...current, [key]: value }));
 
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setError("");
-    setSuccess("");
-
-    if (!name.trim()) {
-      setError("Department name is required");
-      return;
-    }
-
     try {
-      setLoading(true);
-
-      const result = await api.post(
-        `/departments/`,
-        {
-          name: name.trim(),
-          description: description.trim(),
-        }
-      );
-
-      console.log("Department created:", result.data);
-
-      setSuccess("Department created successfully!");
-
-      setName("");
-      setDescription("");
-
-      // Go back to department list after 1 second
-      setTimeout(() => {
-        router.push("/admin/departments");
-      }, 1000);
-
-    } catch (error: any) {
-      console.error("Create department error:", error);
-
+      await createDepartment.mutateAsync({
+        ...form,
+        name: form.name.trim(),
+        description: form.description?.trim() || null,
+        headId: form.headId || null,
+      });
+      router.push("/admin/departments");
+    } catch (requestError) {
       setError(
-        error.response?.data?.message ||
-        "Failed to create department"
+        axios.isAxiosError<{ message?: string }>(requestError)
+          ? requestError.response?.data?.message || requestError.message
+          : requestError instanceof Error ? requestError.message : "Could not create department."
       );
-    } finally {
-      setLoading(false);
     }
   };
 
+  if (!mounted || userLoading) return <p className="p-6 text-sm text-gray-500">Loading account...</p>;
+  if (!canManage) return <p className="m-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Only Admin and HR users can create departments.</p>;
+
+  const heads = (employeesData?.employees ?? []).filter((employee) => employee.status);
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] p-5 md:p-8">
-
-      {/* HEADER */}
-
-      <div className="mb-6 flex items-center gap-4">
-        <button
-          onClick={() => router.push("/admin/departments")}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50"
-        >
-          <ArrowLeft size={18} />
-        </button>
-
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
-            Add Department
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Create a new department for your organization
-          </p>
+    <main className="mx-auto max-w-3xl space-y-5 p-5 sm:p-7 lg:p-8">
+      <header>
+        <Link href="/admin/departments" className="text-sm font-medium text-blue-600 hover:text-blue-700">← Departments</Link>
+        <h1 className="mt-3 text-2xl font-semibold text-gray-900">Add department</h1>
+      </header>
+      <form onSubmit={submit} className="space-y-5 rounded-xl border border-gray-200 bg-white p-5 sm:p-7">
+        <label className="block text-sm font-medium text-gray-700">
+          Department name *
+          <input required minLength={2} maxLength={100} value={form.name} onChange={(event) => updateForm("name", event.target.value)} className={fieldClass} />
+        </label>
+        <label className="block text-sm font-medium text-gray-700">
+          Description
+          <textarea maxLength={500} rows={4} value={form.description ?? ""} onChange={(event) => updateForm("description", event.target.value)} className={fieldClass} />
+        </label>
+        <label className="block text-sm font-medium text-gray-700">
+          Department head
+          <select value={form.headId ?? ""} onChange={(event) => updateForm("headId", event.target.value)} className={fieldClass}>
+            <option value="">Not assigned</option>
+            {heads.map((employee) => (
+              <option key={employee.id} value={employee.id}>{employee.name} ({employee.loginId})</option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-gray-700">
+          Status
+          <select value={form.status ? "ACTIVE" : "INACTIVE"} onChange={(event) => updateForm("status", event.target.value === "ACTIVE")} className={fieldClass}>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </label>
+        {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        <div className="flex justify-end gap-3 border-t border-gray-100 pt-5">
+          <Link href="/admin/departments" className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-gray-700">Cancel</Link>
+          <button type="submit" disabled={createDepartment.isPending} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+            {createDepartment.isPending ? "Creating..." : "Create department"}
+          </button>
         </div>
-      </div>
-
-      {/* FORM CARD */}
-
-      <div className="mx-auto max-w-3xl rounded-xl border border-gray-200 bg-white shadow-sm">
-
-        {/* CARD HEADER */}
-
-        <div className="border-b border-gray-100 px-6 py-5">
-          <div className="flex items-center gap-3">
-
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <Building2 size={22} />
-            </div>
-
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                Department Information
-              </h2>
-
-              <p className="text-xs text-gray-500">
-                Enter the basic details of the department
-              </p>
-            </div>
-
-          </div>
-        </div>
-
-        {/* FORM */}
-
-        <form
-          onSubmit={handleSubmit}
-          className="p-6"
-        >
-
-          {/* ERROR */}
-
-          {error && (
-            <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
-
-          {/* SUCCESS */}
-
-          {success && (
-            <div className="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
-              {success}
-            </div>
-          )}
-
-          {/* DEPARTMENT NAME */}
-
-          <div className="mb-5">
-
-            <label
-              htmlFor="departmentName"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Department Name
-              <span className="ml-1 text-red-500">*</span>
-            </label>
-
-            <input
-              id="departmentName"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Human Resources"
-              className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            />
-
-          </div>
-
-          {/* DESCRIPTION */}
-
-          <div className="mb-6">
-
-            <label
-              htmlFor="description"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Description
-            </label>
-
-            <textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Enter department description..."
-              rows={5}
-              className="w-full resize-none rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            />
-
-            <p className="mt-2 text-xs text-gray-400">
-              Briefly describe the responsibilities of this department.
-            </p>
-
-          </div>
-
-          {/* BUTTONS */}
-
-          <div className="flex justify-end gap-3 border-t border-gray-100 pt-5">
-
-            <button
-              type="button"
-              onClick={() => router.push("/admin/departments")}
-              className="rounded-lg border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center gap-2 rounded-lg bg-[#2563eb] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Save size={16} />
-
-              {loading ? "Creating..." : "Create Department"}
-            </button>
-
-          </div>
-
-        </form>
-      </div>
-    </div>
+      </form>
+    </main>
   );
 }

@@ -9,13 +9,14 @@ import {
   Search,
   Filter,
   XCircle,
+  History,
 } from "lucide-react";
 import {
   useAllLeaveRequests,
   useApproveLeaveRequest,
   useRejectLeaveRequest,
+  useLeaveReport,
 } from "@/hooks/useLeaveRequests";
-import type { LeaveRequestStatus } from "@/types/leaveRequest";
 
 /* =========================================================
    TYPES & CONSTANTS
@@ -93,31 +94,80 @@ export default function AdminLeaveRequestsPage() {
 
   const [statusFilter, setStatusFilter] = useState<LeaveStatus | "ALL">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [employeeFilter, setEmployeeFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const [leaveTypeFilter, setLeaveTypeFilter] = useState("");
+  const [fromDateFilter, setFromDateFilter] = useState("");
+  const [toDateFilter, setToDateFilter] = useState("");
+  const [reportYear, setReportYear] = useState(new Date().getFullYear());
+  const { data: report } = useLeaveReport(reportYear, {
+    employeeId: employeeFilter || undefined,
+    departmentId: departmentFilter || undefined,
+    leaveTypeId: leaveTypeFilter || undefined,
+    status: statusFilter === "ALL" ? undefined : statusFilter,
+    fromDate: fromDateFilter || undefined,
+    toDate: toDateFilter || undefined,
+    search: searchQuery || undefined,
+  });
   const [rejectModal, setRejectModal] = useState<{
     id: string;
     employeeName: string;
   } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [approveModal, setApproveModal] = useState<string | null>(null);
+  const [approvalRemarks, setApprovalRemarks] = useState("");
+  const [historyOpenId, setHistoryOpenId] = useState<string | null>(null);
+
+  const employees = [...new Map(
+    allRequests.map((req) => [req.employeeId, req.employee])
+  ).entries()];
+  const departments = [...new Map(
+    allRequests
+      .filter((req) => req.employee?.department)
+      .map((req) => [req.employee!.department!.id, req.employee!.department!.name])
+  ).entries()];
+  const leaveTypes = [...new Map(
+    allRequests
+      .filter((req) => req.leaveType)
+      .map((req) => [req.leaveTypeId, req.leaveType!.name])
+  ).entries()];
 
   // Filter requests
   const filtered = allRequests.filter((req) => {
     const matchesStatus =
       statusFilter === "ALL" || req.status === statusFilter;
+    const matchesEmployee = !employeeFilter || req.employeeId === employeeFilter;
+    const matchesDepartment =
+      !departmentFilter || req.employee?.departmentId === departmentFilter;
+    const matchesLeaveType = !leaveTypeFilter || req.leaveTypeId === leaveTypeFilter;
+    const matchesDate =
+      (!fromDateFilter || req.toDate.slice(0, 10) >= fromDateFilter) &&
+      (!toDateFilter || req.fromDate.slice(0, 10) <= toDateFilter);
     const matchesSearch =
       searchQuery === "" ||
       req.employee?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       req.leaveType?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       req.reason?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesStatus && matchesSearch;
+    return matchesStatus && matchesEmployee && matchesDepartment &&
+      matchesLeaveType && matchesDate && matchesSearch;
   });
 
   // Stats
-  const pendingCount = allRequests.filter((r) => r.status === "PENDING").length;
-  const approvedCount = allRequests.filter((r) => r.status === "APPROVED").length;
-  const rejectedCount = allRequests.filter((r) => r.status === "REJECTED").length;
+  const pendingCount = filtered.filter((r) => r.status === "PENDING").length;
+  const approvedCount = filtered.filter((r) => r.status === "APPROVED").length;
+  const rejectedCount = filtered.filter((r) => r.status === "REJECTED").length;
 
-  const handleApprove = (id: string) => {
-    approveMutation.mutate(id);
+  const handleApprove = () => {
+    if (!approveModal) return;
+    approveMutation.mutate(
+      { id: approveModal, approvalRemarks: approvalRemarks.trim() || undefined },
+      {
+        onSuccess: () => {
+          setApproveModal(null);
+          setApprovalRemarks("");
+        },
+      }
+    );
   };
 
   const handleReject = () => {
@@ -165,6 +215,55 @@ export default function AdminLeaveRequestsPage() {
         />
       </div>
 
+      <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-900">Leave reports</h2>
+            <p className="mt-1 text-xs text-gray-500">Yearly totals and monthly breakdown</p>
+          </div>
+          <select
+            aria-label="Report year"
+            value={reportYear}
+            onChange={(event) => setReportYear(Number(event.target.value))}
+            className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
+          >
+            {[reportYear - 1, reportYear, reportYear + 1].map((year) => (
+              <option key={year} value={year}>{year}</option>
+            ))}
+          </select>
+        </div>
+        {report && (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <ReportMetric label="Requests" value={report.summary.requests} />
+              <ReportMetric label="Days" value={report.summary.days} />
+              <ReportMetric label="Pending" value={report.summary.pending} />
+              <ReportMetric label="Approved" value={report.summary.approved} />
+              <ReportMetric label="Rejected" value={report.summary.rejected} />
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-4 lg:grid-cols-6">
+              {report.monthly.map((month) => (
+                <div key={month.month} className="rounded-lg bg-gray-50 px-3 py-2 text-xs">
+                  <p className="font-medium text-gray-700">
+                    {new Date(reportYear, month.month - 1, 1).toLocaleString("en", { month: "short" })}
+                  </p>
+                  <p className="mt-1 text-gray-500">{month.requests} requests · {month.days} days</p>
+                </div>
+              ))}
+            </div>
+            {report.byLeaveType.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {report.byLeaveType.map((item) => (
+                  <span key={item.leaveTypeId} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-700">
+                    {item.name}: {item.approvedDays} approved days
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
       {/* Main Table Section */}
       <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white">
         {/* Header */}
@@ -209,6 +308,23 @@ export default function AdminLeaveRequestsPage() {
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="grid gap-3 border-b border-gray-100 bg-white px-5 py-4 sm:grid-cols-2 lg:grid-cols-5">
+          <select aria-label="Filter by employee" value={employeeFilter} onChange={(event) => setEmployeeFilter(event.target.value)} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
+            <option value="">All employees</option>
+            {employees.map(([id, employee]) => employee && <option key={id} value={id}>{employee.name}</option>)}
+          </select>
+          <select aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
+            <option value="">All departments</option>
+            {departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          <select aria-label="Filter by leave type" value={leaveTypeFilter} onChange={(event) => setLeaveTypeFilter(event.target.value)} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
+            <option value="">All leave types</option>
+            {leaveTypes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          <input aria-label="Filter from date" type="date" value={fromDateFilter} onChange={(event) => setFromDateFilter(event.target.value)} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs" />
+          <input aria-label="Filter to date" type="date" value={toDateFilter} onChange={(event) => setToDateFilter(event.target.value)} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs" />
         </div>
 
         {/* Loading */}
@@ -265,10 +381,8 @@ export default function AdminLeaveRequestsPage() {
                   STATUS_STYLES[req.status as LeaveStatus] ||
                   STATUS_STYLES.PENDING;
                 return (
-                  <div
-                    key={req.id}
-                    className="grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-[2fr_1.5fr_1.5fr_1fr_1fr_120px] sm:items-center"
-                  >
+                  <div key={req.id}>
+                    <div className="grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-[2fr_1.5fr_1.5fr_1fr_1fr_180px] sm:items-center">
                     {/* Employee */}
                     <div className="flex items-center gap-2.5">
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[9px] font-bold text-blue-700">
@@ -292,6 +406,16 @@ export default function AdminLeaveRequestsPage() {
                       <p className="text-[10px] text-gray-400">
                         {req.leaveType?.code}
                       </p>
+                      {req.documentUrl && (
+                        <a
+                          href={req.documentUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-block text-[10px] font-medium text-blue-600 hover:underline"
+                        >
+                          Supporting document
+                        </a>
+                      )}
                     </div>
 
                     {/* Date */}
@@ -325,7 +449,7 @@ export default function AdminLeaveRequestsPage() {
                       {req.status === "PENDING" ? (
                         <>
                           <button
-                            onClick={() => handleApprove(req.id)}
+                            onClick={() => setApproveModal(req.id)}
                             disabled={approveMutation.isPending}
                             className="inline-flex items-center gap-1 rounded-md border border-green-200 bg-green-50 px-2.5 py-1.5 text-[10px] font-semibold text-green-700 transition hover:bg-green-100 disabled:opacity-50"
                           >
@@ -355,11 +479,31 @@ export default function AdminLeaveRequestsPage() {
                           {req.rejectionReason
                             ? req.rejectionReason
                             : req.status === "APPROVED"
-                            ? `Approved${req.approvedAt ? ` on ${formatDate(req.approvedAt)}` : ""}`
+                            ? req.approvalRemarks || `Approved${req.approvedAt ? ` on ${formatDate(req.approvedAt)}` : ""}`
                             : ""}
                         </span>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => setHistoryOpenId(historyOpenId === req.id ? null : req.id)}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:text-blue-800"
+                      >
+                        <History size={12} /> History
+                      </button>
                     </div>
+                    </div>
+                    {historyOpenId === req.id && (
+                      <div className="border-t border-gray-100 bg-gray-50 px-5 py-3">
+                        {req.approvalHistory?.length ? req.approvalHistory.map((event) => (
+                          <p key={event.id} className="py-1 text-xs text-gray-600">
+                            <span className="font-medium">{event.action}</span>
+                            {event.actor ? ` · ${event.actor.name}` : ""}
+                            {event.remarks ? ` · ${event.remarks}` : ""}
+                            {` · ${formatDate(event.createdAt)}`}
+                          </p>
+                        )) : <p className="text-xs text-gray-500">No approval history recorded.</p>}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -367,6 +511,32 @@ export default function AdminLeaveRequestsPage() {
           </>
         )}
       </div>
+
+      {approveModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-xl">
+            <h3 className="text-sm font-semibold text-gray-900">Approve leave request</h3>
+            <label className="mt-4 block text-xs font-medium text-gray-700" htmlFor="approval-remarks">
+              Approval remarks (optional)
+            </label>
+            <textarea
+              id="approval-remarks"
+              rows={3}
+              value={approvalRemarks}
+              onChange={(event) => setApprovalRemarks(event.target.value)}
+              className="mt-2 w-full rounded-lg border border-gray-300 p-3 text-xs text-gray-800 focus:border-blue-500 focus:outline-none"
+            />
+            <div className="mt-4 flex justify-end gap-3">
+              <button type="button" onClick={() => setApproveModal(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-xs text-gray-700">
+                Cancel
+              </button>
+              <button type="button" onClick={handleApprove} disabled={approveMutation.isPending} className="rounded-lg bg-green-600 px-4 py-2 text-xs font-medium text-white disabled:opacity-50">
+                {approveMutation.isPending ? "Approving..." : "Approve"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Reject Reason Modal */}
       {rejectModal && (
@@ -454,6 +624,15 @@ function StatCard({
           </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ReportMetric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-lg bg-gray-50 px-3 py-2">
+      <p className="text-[10px] font-medium text-gray-500">{label}</p>
+      <p className="mt-1 text-lg font-semibold text-gray-900">{value}</p>
     </div>
   );
 }

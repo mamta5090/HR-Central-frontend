@@ -16,12 +16,16 @@ import {
   savePolicyRule,
   removePolicyRule,
   initializeBalances,
+  assignPolicy,
+  removePolicyAssignment,
+  getPolicyAssignmentCandidates,
 } from "@/services/leavePolicy.service";
 
 import {
   CreatePolicyPayload,
   UpdatePolicyPayload,
   CreatePolicyRulePayload,
+  CreatePolicyAssignmentPayload,
 } from "@/types/leave";
 
 /* =========================================================
@@ -35,6 +39,7 @@ export const leavePolicyKeys = {
 
   detail: (id: string) =>
     [...leavePolicyKeys.all, "detail", id] as const,
+  assignmentCandidates: () => [...leavePolicyKeys.all, "assignmentCandidates"] as const,
 };
 
 /* =========================================================
@@ -203,6 +208,33 @@ export const useInitializeBalances = () => {
       queryClient.invalidateQueries({
         queryKey: leavePolicyKeys.list(),
       });
+      queryClient.invalidateQueries({ queryKey: ["leaveBalances"] });
+    },
+  });
+};
+
+export const usePolicyAssignmentCandidates = () =>
+  useQuery({
+    queryKey: leavePolicyKeys.assignmentCandidates(),
+    queryFn: getPolicyAssignmentCandidates,
+  });
+
+export const useAssignPolicy = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreatePolicyAssignmentPayload) => assignPolicy(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: leavePolicyKeys.list() });
+    },
+  });
+};
+
+export const useRemovePolicyAssignment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => removePolicyAssignment(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: leavePolicyKeys.list() });
     },
   });
 };

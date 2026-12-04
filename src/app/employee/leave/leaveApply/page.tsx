@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, ChangeEvent } from "react";
-import { AxiosError } from "axios";
+import { AxiosError, isAxiosError } from "axios";
 import {
   CalendarDays,
   UserRound,
@@ -203,11 +203,12 @@ export default function LeaveApplyPage() {
       try {
         const uploadResult = await uploadLeaveDocument(attachedFile);
         documentUrl = uploadResult.url;
-      } catch (uploadError: any) {
-        const message =
-          uploadError?.response?.data?.message ||
-          uploadError?.message ||
-          "Failed to upload document.";
+      } catch (uploadError: unknown) {
+        const message = isAxiosError<{ message?: string }>(uploadError)
+          ? uploadError.response?.data?.message || uploadError.message
+          : uploadError instanceof Error
+            ? uploadError.message
+            : "Failed to upload document.";
         setSubmitError(message);
         return;
       }
@@ -283,6 +284,7 @@ export default function LeaveApplyPage() {
             leaveTypesLoading={leaveTypesLoading}
             leaveTypesError={leaveTypesError}
             allowHalfDay={allowHalfDay}
+            selectedIsPaid={selectedLeaveTypeInfo?.isPaid}
             selectedBalance={selectedBalance}
             calculatedDays={calculatedDays}
             onReset={resetForm}
@@ -332,6 +334,7 @@ interface LeaveApplicationFormProps {
   leaveTypesLoading: boolean;
   leaveTypesError: boolean;
   allowHalfDay: boolean;
+  selectedIsPaid?: boolean;
   selectedBalance: { remaining: number } | null;
   calculatedDays: number;
   onReset: () => void;
@@ -354,6 +357,7 @@ function LeaveApplicationForm({
   leaveTypesLoading,
   leaveTypesError,
   allowHalfDay,
+  selectedIsPaid,
   selectedBalance,
   calculatedDays,
   onReset,
@@ -518,7 +522,11 @@ function LeaveApplicationForm({
               <div className="flex justify-between text-slate-500">
                 <span>Balance:</span>
                 <span className="font-semibold text-slate-700">
-                  {selectedBalance ? `${selectedBalance.remaining} Days` : "—"}
+                  {selectedIsPaid === false
+                    ? "Not balance-limited"
+                    : selectedBalance
+                      ? `${selectedBalance.remaining} Days`
+                      : "Not configured"}
                 </span>
               </div>
               <div className="mt-1 flex justify-between text-slate-500">

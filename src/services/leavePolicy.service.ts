@@ -5,6 +5,8 @@ import {
   CreatePolicyPayload,
   UpdatePolicyPayload,
   CreatePolicyRulePayload,
+  CreatePolicyAssignmentPayload,
+  PolicyAssignmentCandidate,
 } from "@/types/leave";
 
 /* =====================================================
@@ -158,5 +160,23 @@ export const initializeBalances = async (policyId: string) => {
     `/leave/balances/initialize/${policyId}`
   );
 
+  return response.data;
+};
+
+export const getPolicyAssignmentCandidates = async (): Promise<PolicyAssignmentCandidate[]> => {
+  const response = await api.get<{
+    success: boolean;
+    data: PolicyAssignmentCandidate[];
+  }>("/leave/assignments/employees", { params: { type: "EMPLOYEE" } });
+  return response.data.data || [];
+};
+
+export const assignPolicy = async (data: CreatePolicyAssignmentPayload) => {
+  const response = await api.post("/leave/assignments", data);
+  return response.data.data;
+};
+
+export const removePolicyAssignment = async (id: string) => {
+  const response = await api.delete(`/leave/assignments/${id}`);
   return response.data;
 };

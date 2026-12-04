@@ -266,7 +266,7 @@ export default function DashboardPage() {
                       </button>
 
                       <button
-                        onClick={() => approveMutation.mutate(request.id)}
+                        onClick={() => approveMutation.mutate({ id: request.id })}
                         disabled={approveMutation.isPending}
                         className="flex h-6 w-6 items-center justify-center rounded-full border border-green-200 text-green-600 transition hover:bg-green-50 disabled:opacity-50"
                         title="Approve"
@@ -440,7 +440,7 @@ export default function DashboardPage() {
               </button>
             </div>
             <p className="mt-2 text-xs text-gray-500">
-              Provide a reason for rejecting <span className="font-medium text-gray-700">{rejectModal.name}</span>'s leave request.
+              Provide a reason for rejecting <span className="font-medium text-gray-700">{rejectModal.name}</span>&apos;s leave request.
             </p>
             <textarea
               rows={3}

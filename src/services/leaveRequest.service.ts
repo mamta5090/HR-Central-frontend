@@ -3,6 +3,8 @@ import { api } from "@/lib/axios";
 import {
   LeaveRequest,
   ApplyLeavePayload,
+  LeaveRequestFilters,
+  LeaveReport,
 } from "@/types/leaveRequest";
 
 type LeaveRequestsResponse = {
@@ -52,18 +54,34 @@ export const getMyLeaveRequests = async (): Promise<LeaveRequest[]> => {
   return response.data.data || [];
 };
 
-export const getAllLeaveRequests = async (): Promise<LeaveRequest[]> => {
+export const getAllLeaveRequests = async (
+  filters?: LeaveRequestFilters
+): Promise<LeaveRequest[]> => {
   const response = await api.get<LeaveRequestsResponse>(
-    "/leave/requests"
+    "/leave/requests",
+    { params: filters }
   );
   return response.data.data || [];
 };
 
+export const getLeaveReport = async (
+  year: number,
+  filters?: LeaveRequestFilters
+): Promise<LeaveReport> => {
+  const response = await api.get<{ success: boolean; data: LeaveReport }>(
+    "/leave/requests/reports",
+    { params: { year, ...filters } }
+  );
+  return response.data.data;
+};
+
 export const approveLeaveRequest = async (
-  id: string
+  id: string,
+  approvalRemarks?: string
 ): Promise<LeaveRequest> => {
   const response = await api.patch<LeaveRequestResponse>(
-    `/leave/requests/${id}/approve`
+    `/leave/requests/${id}/approve`,
+    { approvalRemarks }
   );
   return response.data.data;
 };

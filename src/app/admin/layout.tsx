@@ -1,20 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
   LayoutDashboard,
   Users,
   WalletCards,
-  Search,
   ChevronDown,
   Menu,
-  PanelLeftClose,
-  PanelLeft,
   CalendarDays,
-  FileText,
-  Wallet,
+  Clock3,
+  X,
+  Banknote,
 } from "lucide-react";
 
 /* =========================================================
@@ -27,12 +25,16 @@ function SidebarItem({
   href,
   active = false,
   notification = false,
+  isOpen,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
   href?: string;
   active?: boolean;
   notification?: boolean;
+  isOpen?: boolean;
+  onClick?: () => void;
 }) {
   const content = (
     <span
@@ -70,6 +72,14 @@ function SidebarItem({
           99
         </span>
       )}
+      {isOpen !== undefined && (
+        <ChevronDown
+          size={15}
+          className={`text-[#9CA3AF] transition-transform duration-200 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      )}
     </span>
   );
 
@@ -82,7 +92,12 @@ function SidebarItem({
   }
 
   return (
-    <button type="button" className="w-full">
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={isOpen}
+      className="w-full"
+    >
       {content}
     </button>
   );
@@ -109,10 +124,22 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const [leaveOpen, setLeaveOpen] = useState(true);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
 
   const isActive = (path: string) => pathname === path;
+  const leaveItems = [
+    { label: "Leave Types", href: "/admin/leave-types" },
+    { label: "Leave Policies", href: "/admin/leave-policies" },
+    { label: "Leave Balances", href: "/admin/leave-balances" },
+    { label: "Leave Requests", href: "/admin/leave-requests" },
+    { label: "Leave Calendar", href: "/admin/leave-calendar" },
+  ];
 
   return (
     <main className="min-h-screen bg-[#F3F4F6] text-[#171717]">
@@ -167,13 +194,13 @@ export default function DashboardLayout({
                 </div>
               </div>
 
-              {/* Desktop Close Sidebar */}
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="hidden rounded-lg p-1.5 text-[#9CA3AF] transition hover:bg-[#F3F4F6] hover:text-[#2563EB] lg:block"
+                aria-label="Close navigation"
+                className="rounded-lg p-1.5 text-[#9CA3AF] transition hover:bg-[#F3F4F6] hover:text-[#2563EB] lg:hidden"
               >
-                <PanelLeftClose size={16} />
+                <X size={16} />
               </button>
             </div>
 
@@ -205,6 +232,13 @@ export default function DashboardLayout({
                   active={isActive("/admin/departments")}
                 />
 
+                <SidebarItem
+                  icon={<Users size={17} />}
+                  label="Employees"
+                  href="/employees"
+                  active={pathname === "/employees" || pathname.startsWith("/employees/")}
+                />
+
                 {/* Add Employee */}
 
                 <SidebarItem
@@ -223,50 +257,50 @@ export default function DashboardLayout({
                   active={isActive("/admin/designations")}
                 />
 
-                {/* Leave Types */}
+                <SidebarItem
+                  icon={<Clock3 size={17} />}
+                  label="Attendance"
+                  href="/admin/attendance"
+                  active={pathname.startsWith("/admin/attendance")}
+                />
 
                 <SidebarItem
                   icon={<CalendarDays size={17} />}
-                  label="Leave Types"
-                  href="/admin/leave-types"
-                  active={isActive("/admin/leave-types")}
+                  label="Leave"
+                  active={pathname.startsWith("/admin/leave-")}
+                  isOpen={leaveOpen}
+                  onClick={() => setLeaveOpen((open) => !open)}
                 />
 
-                {/* Leave Policies */}
+                {leaveOpen && (
+                  <div className="ml-7 mt-1 space-y-0.5 border-l border-[#D1D5DB] pl-3">
+                    {leaveItems.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`block rounded-md px-3 py-2 text-[11px] transition-colors ${
+                          isActive(item.href)
+                            ? "bg-[#EFF6FF] font-medium text-[#2563EB]"
+                            : "text-[#6B7280] hover:bg-[#F8FAFC] hover:text-[#111827]"
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
 
                 <SidebarItem
-                  icon={<FileText size={17} />}
-                  label="Leave Policies"
-                  href="/admin/leave-policies"
-                  active={isActive("/admin/leave-policies")}
+                  icon={<Banknote size={17} />}
+                  label="Payroll"
+                  href="/admin/payroll"
+                  active={pathname === "/admin/payroll"}
                 />
-
-                {/* Leave Balances */}
-
                 <SidebarItem
-                  icon={<Wallet size={17} />}
-                  label="Leave Balances"
-                  href="/admin/leave-balances"
-                  active={isActive("/admin/leave-balances")}
-                />
-
-                {/* Leave Requests */}
-
-                <SidebarItem
-                  icon={<CalendarDays size={17} />}
-                  label="Leave Requests"
-                  href="/admin/leave-requests"
-                  active={isActive("/admin/leave-requests")}
-                  notification={true}
-                />
-
-                {/* Leave Calendar */}
-
-                <SidebarItem
-                  icon={<CalendarDays size={17} />}
-                  label="Leave Calendar"
-                  href="/admin/leave-calendar"
-                  active={isActive("/admin/leave-calendar")}
+                  icon={<Users size={17} />}
+                  label="Salary Setup"
+                  href="/admin/payroll/salaries"
+                  active={pathname.startsWith("/admin/payroll/salaries")}
                 />
               </nav>
             </div>
@@ -291,58 +325,7 @@ export default function DashboardLayout({
                 UPGRADE CARD
             ================================================= */}
 
-            <div className="relative mb-4 overflow-hidden rounded-xl bg-gradient-to-br from-[#2563EB] to-[#60A5FA] p-4 text-white">
-              {/* Decorative Circle */}
-
-              <div className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-white/10" />
-
-              <div className="relative">
-                <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-white/20">
-                  <Users size={16} />
-                </div>
-
-                <h3 className="text-sm font-semibold">
-                  Save 20% on your annual
-                </h3>
-
-                <p className="mt-1 text-[10px] leading-relaxed text-white/80">
-                  Upgrade to a full year for more value,
-                  savings, and uninterrupted access.
-                </p>
-
-                <button
-                  type="button"
-                  className="mt-3 w-full rounded-lg bg-white py-2 text-xs font-medium text-[#2563EB] transition hover:bg-[#F8FAFC]"
-                >
-                  Upgrade Now
-                </button>
-              </div>
-            </div>
-
-            {/* =================================================
-                PROFILE
-            ================================================= */}
-
-            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-2.5">
-              <div className="flex items-center gap-2.5">
-                <Avatar initials="WD" />
-
-                <div>
-                  <p className="text-xs font-semibold text-[#111827]">
-                    William Dolaz
-                  </p>
-
-                  <p className="text-[9px] text-[#9CA3AF]">
-                    HR Manager
-                  </p>
-                </div>
-              </div>
-
-              <ChevronDown
-                size={15}
-                className="text-[#9CA3AF]"
-              />
-            </div>
+          
           </div>
         </aside>
 
@@ -351,99 +334,17 @@ export default function DashboardLayout({
         ===================================================== */}
 
         <section className="min-w-0 flex-1">
-          {/* ===================================================
-              HEADER
-          =================================================== */}
-
-          <header className="flex items-center justify-between border-b border-[#E5E7EB] bg-white px-5 py-4 sm:px-7 lg:px-8">
-            {/* LEFT SIDE */}
-
-            <div className="flex items-center gap-3">
-              {/* Mobile Sidebar Button */}
-
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="rounded-lg border border-[#E5E7EB] p-2 text-[#6B7280] transition hover:bg-[#F8FAFC] hover:text-[#2563EB] lg:hidden"
-              >
-                <Menu size={18} />
-              </button>
-
-              {/* Desktop Sidebar Open Button */}
-
-              {!sidebarOpen && (
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(true)}
-                  className="hidden rounded-lg border border-[#E5E7EB] p-2 text-[#6B7280] transition hover:bg-[#F8FAFC] hover:text-[#2563EB] lg:block"
-                >
-                  <PanelLeft size={17} />
-                </button>
-              )}
-
-              {/* Page Title */}
-
-              <h2 className="text-xl font-semibold tracking-tight text-[#111827] sm:text-2xl">
-                {pathname === "/admin" && "Dashboard"}
-
-                {pathname === "/admin/departments" &&
-                  "Departments"}
-
-                {pathname === "/admin/designations" &&
-                  "Designations"}
-
-                {pathname === "/admin/employees/add" &&
-                  "Add Employee"}
-
-                {pathname === "/admin/leave-types" &&
-                  "Leave Types"}
-
-                {pathname === "/admin/leave-policies" &&
-                  "Leave Policies"}
-
-                {pathname === "/admin/leave-balances" &&
-                  "Leave Balances"}
-
-                {pathname === "/admin/leave-requests" &&
-                  "Leave Requests"}
-
-                {pathname === "/admin/leave-calendar" &&
-                  "Leave Calendar"}
-              </h2>
-            </div>
-
-            {/* =================================================
-                SEARCH
-            ================================================= */}
-
-            <div className="hidden w-[280px] items-center gap-2 rounded-lg bg-[#F8FAFC] px-3 py-2.5 sm:flex">
-              <Search
-                size={15}
-                className="text-[#9CA3AF]"
-              />
-
-              <input
-                type="text"
-                placeholder="Search"
-                className="w-full bg-transparent text-xs text-[#111827] outline-none placeholder:text-[#9CA3AF]"
-              />
-            </div>
-
-            {/* Mobile Search */}
-
+          {!sidebarOpen && (
             <button
               type="button"
-              className="rounded-lg bg-[#F8FAFC] p-2.5 text-[#6B7280] transition hover:text-[#2563EB] sm:hidden"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+              className="fixed left-4 top-4 z-20 rounded-lg border border-[#E5E7EB] bg-white p-2 text-[#6B7280] shadow-sm transition hover:text-[#2563EB] lg:hidden"
             >
-              <Search size={17} />
+              <Menu size={18} />
             </button>
-          </header>
-
-          {/* =================================================
-              PAGE CONTENT
-          ================================================= */}
-
-          {children}
+          )}
+          <div className="pt-14 lg:pt-0">{children}</div>
         </section>
       </div>
     </main>

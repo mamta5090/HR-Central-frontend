@@ -24,6 +24,7 @@ export type LeaveRequest = {
   status: LeaveRequestStatus;
   approvedBy: string | null;
   approvedAt: string | null;
+  approvalRemarks: string | null;
   rejectionReason: string | null;
   createdAt: string;
   updatedAt: string;
@@ -37,7 +38,17 @@ export type LeaveRequest = {
     id: string;
     name: string;
     email: string;
+    departmentId?: string | null;
+    managerId?: string | null;
+    department?: { id: string; name: string } | null;
   };
+  approvalHistory?: {
+    id: string;
+    action: "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+    remarks: string | null;
+    createdAt: string;
+    actor?: { id: string; name: string; role: string } | null;
+  }[];
 };
 
 export type ApplyLeavePayload = {
@@ -50,4 +61,43 @@ export type ApplyLeavePayload = {
   reason: string;
   ccRecipients?: string[];
   documentUrl?: string;
+};
+
+export type LeaveRequestFilters = {
+  employeeId?: string;
+  departmentId?: string;
+  leaveTypeId?: string;
+  status?: LeaveRequestStatus;
+  fromDate?: string;
+  toDate?: string;
+  search?: string;
+};
+
+export type LeaveReport = {
+  summary: {
+    year: number;
+    requests: number;
+    days: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    cancelled: number;
+  };
+  monthly: {
+    month: number;
+    requests: number;
+    days: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    cancelled: number;
+  }[];
+  byLeaveType: {
+    leaveTypeId: string;
+    name: string;
+    code: string;
+    requests: number;
+    days: number;
+    approvedDays: number;
+  }[];
 };

@@ -798,9 +798,12 @@ export default function LoginPage() {
         --------------------------------------------------- */
 
         setTimeout(() => {
-          if (data.user.role === "ADMIN") {
-            console.log("Redirecting ADMIN...");
+          if (data.user.role === "ADMIN" || data.user.role === "HR") {
+            console.log("Redirecting HR administrator...");
             router.push("/admin");
+          } else if (data.user.role === "MANAGER") {
+            console.log("Redirecting MANAGER...");
+            router.push("/employees");
           } else if (data.user.role === "EMPLOYEE") {
             console.log("Redirecting EMPLOYEE...");
             router.push("/employee/profile");
@@ -833,7 +836,7 @@ export default function LoginPage() {
   ========================================================= */
 
   return (
-    <div className="min-h-screen bg-white text-[#4b5563]">
+    <div className="min-h-screen bg-slate-50/50 text-[#4b5563]">
 
       {/* =====================================================
           HEADER

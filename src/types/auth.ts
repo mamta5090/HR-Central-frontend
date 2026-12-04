@@ -8,7 +8,7 @@ export type LoginUser = {
   name: string;
   email: string;
   loginId: string;
-  role: "ADMIN" | "EMPLOYEE";
+  role: "ADMIN" | "HR" | "MANAGER" | "EMPLOYEE";
   profileCompleted: boolean;
   passwordSet: boolean;
 };

@@ -2,6 +2,8 @@ import { api } from "@/lib/axios";
 
 import type {
   Employee,
+  EmployeeFilters,
+  EmployeeListResult,
   CreateEmployeePayload,
   UpdateEmployeePayload,
 } from "@/types/employee";
@@ -14,6 +16,7 @@ interface EmployeesResponse {
   success: boolean;
   message?: string;
   employees: Employee[];
+  pagination: EmployeeListResult["pagination"];
 }
 
 interface EmployeeResponse {
@@ -26,12 +29,18 @@ interface EmployeeResponse {
    GET ALL EMPLOYEES
 ========================================================= */
 
-export const getEmployees = async (): Promise<Employee[]> => {
+export const getEmployees = async (
+  filters: EmployeeFilters = {}
+): Promise<EmployeeListResult> => {
   const response = await api.get<EmployeesResponse>(
-    "/employees"
+    "/employees",
+    { params: filters }
   );
 
-  return response.data.employees || [];
+  return {
+    employees: response.data.employees || [],
+    pagination: response.data.pagination,
+  };
 };
 
 /* =========================================================
@@ -87,4 +96,16 @@ export const deleteEmployee = async (
   id: string
 ): Promise<void> => {
   await api.delete(`/employees/${id}`);
+};
+
+export const getMyEmployeeProfile = async (): Promise<Employee> => {
+  const response = await api.get<EmployeeResponse>("/employees/me");
+  return response.data.employee;
+};
+
+export const updateMyEmployeeProfile = async (
+  data: Pick<Employee, "name" | "phone" | "location">
+): Promise<Employee> => {
+  const response = await api.put<EmployeeResponse>("/employees/me", data);
+  return response.data.employee;
 };

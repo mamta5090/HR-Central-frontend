@@ -69,7 +69,7 @@ export default function AddDepartmentPage() {
 
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] p-5 md:p-8">
+    <div className="min-h-screen bg-slate-50/50 p-5 md:p-8">
 
       {/* HEADER */}
 

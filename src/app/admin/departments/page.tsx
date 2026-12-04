@@ -239,7 +239,7 @@ const handleEdit = (department: Department) => {
   ======================================================= */
 
   return (
-    <main className="w-full bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
+    <main className="w-full bg-slate-50/50 p-5 sm:p-7 lg:p-8">
 
       {/* =====================================================
           HEADER

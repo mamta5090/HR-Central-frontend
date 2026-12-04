@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import {
   User,
   BriefcaseBusiness,
@@ -14,18 +15,13 @@ import {
   Pencil,
   Save,
   X,
-  Plus,
   Trash2,
   ChevronDown,
   CheckCircle2,
-  CalendarDays,
-  Globe2,
-  UserRound,
-  PhoneCall,
-  Building2,
-  CircleUserRound,
 } from "lucide-react";
-import { useCurrentUser } from "@/hooks/auth/useLogin";
+import { useMyEmployeeProfile, useUpdateMyEmployeeProfile } from "@/hooks/useEmployees";
+
+const editableProfileFields = new Set(["name", "location", "primaryContact"]);
 
 /* =========================================================
    TYPES
@@ -83,25 +79,25 @@ type ProfileData = {
 ========================================================= */
 
 const initialProfile: ProfileData = {
-  name: "Mamta Singh",
-  employeeId: "SD164",
-  companyEmail: "mamtasingh@jabitsoft.com",
-  location: "UP",
-  primaryContact: "XXXXXX9356",
+  name: "",
+  employeeId: "",
+  companyEmail: "",
+  location: "",
+  primaryContact: "",
   extension: "",
 
   bloodGroup: "",
-  dateOfBirth: "2002-05-25",
+  dateOfBirth: "",
   nationality: "",
   maritalStatus: "",
   marriageDate: "",
   spouse: "",
   placeOfBirth: "",
   residentialStatus: "",
-  fatherName: "Mr. Pramod Singh",
+  fatherName: "",
   religion: "",
-  physicallyChallenged: "No",
-  internationalEmployee: "No",
+  physicallyChallenged: "",
+  internationalEmployee: "",
   height: "",
   weight: "",
   identificationMark: "",
@@ -118,20 +114,7 @@ const initialProfile: ProfileData = {
   fax: "",
 };
 
-const initialEducation: Education[] = [
-  {
-    id: 1,
-    qualification: "Graduation",
-    degree: "B.Tech",
-    specialization: "Computer Science",
-    university: "",
-    passingYear: "2024",
-    percentage: "",
-    grade: "",
-  },
-];
-
-
+const initialEducation: Education[] = [];
 
 /* =========================================================
    FIELD
@@ -156,6 +139,7 @@ function ProfileField({
   type?: string;
   placeholder?: string;
 }) {
+  const fieldDisabled = disabled || !editableProfileFields.has(name);
   return (
     <div className="min-w-0">
       <label className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.02em] text-[#718096]">
@@ -167,7 +151,7 @@ function ProfileField({
         name={name}
         value={value}
         onChange={onChange}
-        disabled={disabled}
+        disabled={fieldDisabled}
         placeholder={placeholder}
         className={`
           h-[44px]
@@ -222,6 +206,7 @@ function SelectField({
   onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   disabled?: boolean;
 }) {
+  const fieldDisabled = disabled || !editableProfileFields.has(name);
   return (
     <div className="min-w-0">
       <label className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.02em] text-[#718096]">
@@ -233,7 +218,7 @@ function SelectField({
           name={name}
           value={value}
           onChange={onChange}
-          disabled={disabled}
+          disabled={fieldDisabled}
           className={`
             h-[44px]
             w-full
@@ -410,11 +395,12 @@ function QuickInfo({
 
 export default function EmployeeProfilePage() {
 
-    const {
+  const {
     data: currentUser,
     isLoading: currentUserLoading,
     isError: currentUserError,
-  } = useCurrentUser();
+  } = useMyEmployeeProfile();
+  const updateProfile = useUpdateMyEmployeeProfile();
 
   const [profile, setProfile] =
     useState<ProfileData>(initialProfile);
@@ -430,6 +416,33 @@ export default function EmployeeProfilePage() {
 
   const [saved, setSaved] =
     useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const profileData: ProfileData = currentUser
+    ? {
+        ...profile,
+        name: editing ? profile.name : currentUser.name,
+        employeeId: currentUser.loginId,
+        companyEmail: currentUser.email,
+        location: editing ? profile.location : currentUser.location || "",
+        primaryContact: editing ? profile.primaryContact : currentUser.phone || "",
+      }
+    : profile;
+
+  const startEditing = () => {
+    if (!currentUser) return;
+    setProfile((previous) => ({
+      ...previous,
+      name: currentUser.name,
+      employeeId: currentUser.loginId,
+      companyEmail: currentUser.email,
+      location: currentUser.location || "",
+      primaryContact: currentUser.phone || "",
+    }));
+    setEditing(true);
+    setSaved(false);
+    setSaveError("");
+  };
 
   /* =====================================================
      HANDLE PROFILE CHANGE
@@ -450,61 +463,19 @@ export default function EmployeeProfilePage() {
     setSaved(false);
   };
 
-  /* =====================================================
-     EDUCATION CHANGE
-  ===================================================== */
-
   const handleEducationChange = (
     id: number,
     field: keyof Education,
     value: string
   ) => {
-    setEducation((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              [field]: value,
-            }
-          : item
-      )
+    setEducation((previous) =>
+      previous.map((item) => item.id === id ? { ...item, [field]: value } : item)
     );
-
     setSaved(false);
   };
-
-  /* =====================================================
-     ADD EDUCATION
-  ===================================================== */
-
-  const addEducation = () => {
-    setEducation((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        qualification: "",
-        degree: "",
-        specialization: "",
-        university: "",
-        passingYear: "",
-        percentage: "",
-        grade: "",
-      },
-    ]);
-
-    setSaved(false);
-  };
-
-  /* =====================================================
-     DELETE EDUCATION
-  ===================================================== */
 
   const deleteEducation = (id: number) => {
-    setEducation((prev) =>
-      prev.filter((item) => item.id !== id)
-    );
-
-    setSaved(false);
+    setEducation((previous) => previous.filter((item) => item.id !== id));
   };
 
   /* =====================================================
@@ -514,25 +485,21 @@ export default function EmployeeProfilePage() {
   const handleSave = async () => {
     try {
       setSaving(true);
-
-      /*
-        Connect API here:
-
-        await api.put("/employee/profile", {
-          ...profile,
-          education,
-        });
-      */
-
-      await new Promise((resolve) =>
-        setTimeout(resolve, 800)
-      );
-
+      setSaveError("");
+      await updateProfile.mutateAsync({
+        name: profile.name,
+        phone: profile.primaryContact,
+        location: profile.location,
+      });
       setSaving(false);
       setEditing(false);
       setSaved(true);
     } catch (error) {
       console.error(error);
+      setSaveError(
+        (error as { response?: { data?: { message?: string } } }).response?.data?.message ||
+          "Unable to save your profile."
+      );
       setSaving(false);
     }
   };
@@ -542,7 +509,6 @@ export default function EmployeeProfilePage() {
   ===================================================== */
 
   const handleCancel = () => {
-    setProfile(initialProfile);
     setEducation(initialEducation);
     setEditing(false);
     setSaved(false);
@@ -552,15 +518,22 @@ export default function EmployeeProfilePage() {
      INITIALS
   ===================================================== */
 
-  const initials = profile.name
+  const initials = profileData.name
     .split(" ")
     .map((word) => word[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
 
+  if (currentUserLoading) {
+    return <p className="p-8 text-sm text-gray-500">Loading your employee profile...</p>;
+  }
+  if (currentUserError || !currentUser) {
+    return <p role="alert" className="p-8 text-sm text-red-700">Unable to load your employee profile.</p>;
+  }
+
   return (
-    <div className="min-h-screen w-full bg-[#f5f7fb]">
+    <div className="min-h-screen w-full bg-slate-50/50">
       {/* =================================================
           PAGE HEADER
       ================================================= */}
@@ -619,10 +592,7 @@ export default function EmployeeProfilePage() {
 
           {!editing ? (
             <button
-              onClick={() => {
-                setEditing(true);
-                setSaved(false);
-              }}
+              onClick={startEditing}
               className="
                 inline-flex
                 h-[40px]
@@ -875,7 +845,7 @@ export default function EmployeeProfilePage() {
                       text-[#1f2d43]
                     "
                   >
-                    {profile.name}
+                    {profileData.name}
                   </h2>
 
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#8190a5]">
@@ -884,7 +854,7 @@ export default function EmployeeProfilePage() {
                     </span>
 
                     <span className="font-bold text-[#40506a]">
-                      {profile.employeeId}
+                      {profileData.employeeId}
                     </span>
 
                     <span className="text-[#c4cbd5]">
@@ -919,7 +889,7 @@ export default function EmployeeProfilePage() {
                 "
               >
                 <span className="h-[7px] w-[7px] rounded-full bg-[#22c55e]" />
-                Active Employee
+                {currentUser.employmentStatus.replace("_", " ")}
               </div>
             </div>
 
@@ -943,7 +913,7 @@ export default function EmployeeProfilePage() {
                 <QuickInfo
                   icon={<Mail size={16} />}
                   label="Company Email"
-                  value={profile.companyEmail}
+                  value={profileData.companyEmail}
                 />
               </div>
 
@@ -951,7 +921,7 @@ export default function EmployeeProfilePage() {
                 <QuickInfo
                   icon={<MapPin size={16} />}
                   label="Location"
-                  value={profile.location}
+                  value={profileData.location}
                 />
               </div>
 
@@ -959,7 +929,7 @@ export default function EmployeeProfilePage() {
                 <QuickInfo
                   icon={<Phone size={16} />}
                   label="Contact"
-                  value={profile.primaryContact}
+                  value={profileData.primaryContact}
                 />
               </div>
 
@@ -967,10 +937,22 @@ export default function EmployeeProfilePage() {
                 <QuickInfo
                   icon={<BriefcaseBusiness size={16} />}
                   label="Employee ID"
-                  value={profile.employeeId}
+                  value={profileData.employeeId}
                 />
               </div>
             </div>
+          </section>
+
+          {saveError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {saveError}
+            </p>
+          )}
+
+          <section className="rounded-[18px] border border-[#e7ebf1] bg-white px-5 py-4">
+            <Link href={`/employees/${currentUser.id}`} className="text-sm font-semibold text-[#5844ee] hover:underline">
+              View profile picture and employee documents
+            </Link>
           </section>
 
           {/* =================================================
@@ -986,7 +968,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Name"
                 name="name"
-                value={profile.name}
+                value={profileData.name}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -994,7 +976,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Employee ID"
                 name="employeeId"
-                value={profile.employeeId}
+                value={profileData.employeeId}
                 onChange={handleChange}
                 disabled
               />
@@ -1002,7 +984,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Company Email"
                 name="companyEmail"
-                value={profile.companyEmail}
+                value={profileData.companyEmail}
                 onChange={handleChange}
                 disabled
                 type="email"
@@ -1011,7 +993,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Location"
                 name="location"
-                value={profile.location}
+                value={profileData.location}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1019,7 +1001,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Primary Contact No."
                 name="primaryContact"
-                value={profile.primaryContact}
+                value={profileData.primaryContact}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1027,7 +1009,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Extension"
                 name="extension"
-                value={profile.extension}
+                value={profileData.extension}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1047,7 +1029,7 @@ export default function EmployeeProfilePage() {
               <SelectField
                 label="Blood Group"
                 name="bloodGroup"
-                value={profile.bloodGroup}
+                value={profileData.bloodGroup}
                 onChange={handleChange}
                 disabled={!editing}
                 options={[
@@ -1066,7 +1048,7 @@ export default function EmployeeProfilePage() {
                 label="Date of Birth"
                 name="dateOfBirth"
                 type="date"
-                value={profile.dateOfBirth}
+                value={profileData.dateOfBirth}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1074,7 +1056,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Nationality"
                 name="nationality"
-                value={profile.nationality}
+                value={profileData.nationality}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1082,7 +1064,7 @@ export default function EmployeeProfilePage() {
               <SelectField
                 label="Marital Status"
                 name="maritalStatus"
-                value={profile.maritalStatus}
+                value={profileData.maritalStatus}
                 onChange={handleChange}
                 disabled={!editing}
                 options={[
@@ -1097,7 +1079,7 @@ export default function EmployeeProfilePage() {
                 label="Marriage Date"
                 name="marriageDate"
                 type="date"
-                value={profile.marriageDate}
+                value={profileData.marriageDate}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1105,7 +1087,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Spouse"
                 name="spouse"
-                value={profile.spouse}
+                value={profileData.spouse}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1113,7 +1095,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Place of Birth"
                 name="placeOfBirth"
-                value={profile.placeOfBirth}
+                value={profileData.placeOfBirth}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1121,7 +1103,7 @@ export default function EmployeeProfilePage() {
               <SelectField
                 label="Residential Status"
                 name="residentialStatus"
-                value={profile.residentialStatus}
+                value={profileData.residentialStatus}
                 onChange={handleChange}
                 disabled={!editing}
                 options={[
@@ -1134,7 +1116,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Father Name"
                 name="fatherName"
-                value={profile.fatherName}
+                value={profileData.fatherName}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1142,7 +1124,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Religion"
                 name="religion"
-                value={profile.religion}
+                value={profileData.religion}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1150,7 +1132,7 @@ export default function EmployeeProfilePage() {
               <SelectField
                 label="Physically Challenged"
                 name="physicallyChallenged"
-                value={profile.physicallyChallenged}
+                value={profileData.physicallyChallenged}
                 onChange={handleChange}
                 disabled={!editing}
                 options={["Yes", "No"]}
@@ -1159,7 +1141,7 @@ export default function EmployeeProfilePage() {
               <SelectField
                 label="International Employee"
                 name="internationalEmployee"
-                value={profile.internationalEmployee}
+                value={profileData.internationalEmployee}
                 onChange={handleChange}
                 disabled={!editing}
                 options={["Yes", "No"]}
@@ -1168,7 +1150,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Height"
                 name="height"
-                value={profile.height}
+                value={profileData.height}
                 onChange={handleChange}
                 disabled={!editing}
                 placeholder="e.g. 170 cm"
@@ -1177,7 +1159,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Weight"
                 name="weight"
-                value={profile.weight}
+                value={profileData.weight}
                 onChange={handleChange}
                 disabled={!editing}
                 placeholder="e.g. 65 kg"
@@ -1186,7 +1168,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Identification Mark"
                 name="identificationMark"
-                value={profile.identificationMark}
+                value={profileData.identificationMark}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1194,7 +1176,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Hobby"
                 name="hobby"
-                value={profile.hobby}
+                value={profileData.hobby}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1202,7 +1184,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Caste"
                 name="caste"
-                value={profile.caste}
+                value={profileData.caste}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1228,7 +1210,7 @@ export default function EmployeeProfilePage() {
 
                 <textarea
                   name="address"
-                  value={profile.address}
+                  value={profileData.address}
                   onChange={(e) => {
                     setProfile((prev) => ({
                       ...prev,
@@ -1275,7 +1257,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Name"
                 name="contactName"
-                value={profile.contactName}
+                value={profileData.contactName}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1283,7 +1265,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Email"
                 name="contactEmail"
-                value={profile.contactEmail}
+                value={profileData.contactEmail}
                 onChange={handleChange}
                 disabled={!editing}
                 type="email"
@@ -1292,7 +1274,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Phone 1"
                 name="phone1"
-                value={profile.phone1}
+                value={profileData.phone1}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1300,7 +1282,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Phone 2"
                 name="phone2"
-                value={profile.phone2}
+                value={profileData.phone2}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1308,7 +1290,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Mobile"
                 name="mobile"
-                value={profile.mobile}
+                value={profileData.mobile}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1316,7 +1298,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Extension"
                 name="addressExtension"
-                value={profile.addressExtension}
+                value={profileData.addressExtension}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1324,7 +1306,7 @@ export default function EmployeeProfilePage() {
               <ProfileField
                 label="Fax"
                 name="fax"
-                value={profile.fax}
+                value={profileData.fax}
                 onChange={handleChange}
                 disabled={!editing}
               />
@@ -1522,31 +1504,7 @@ export default function EmployeeProfilePage() {
               {/* ADD */}
 
               {editing && (
-                <button
-                  type="button"
-                  onClick={addEducation}
-                  className="
-                    flex
-                    h-[46px]
-                    w-full
-                    items-center
-                    justify-center
-                    gap-2
-                    rounded-[11px]
-                    border
-                    border-dashed
-                    border-[#bdc9eb]
-                    bg-[#f8faff]
-                    text-[12px]
-                    font-semibold
-                    text-[#596ff2]
-                    transition
-                    hover:bg-[#f1f4ff]
-                  "
-                >
-                  <Plus size={15} />
-                  Add Another Education
-                </button>
+                <p className="text-xs text-gray-500">Education records are managed by HR.</p>
               )}
             </div>
           </SectionCard>

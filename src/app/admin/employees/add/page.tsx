@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -13,26 +14,9 @@ import {
   Calendar,
 } from "lucide-react";
 
-import { useDesignations } from "@/hooks/useDesignations";
-import { useCreateEmployee } from "@/hooks/useEmployees";
-import { api } from "@/lib/axios";
-
-/* =========================================================
-   TYPES
-========================================================= */
-
-type DepartmentApiResponse = {
-  id: number | string;
-  name?: string;
-  employeeCount?: number;
-  employees?: number;
-};
-
-type Department = {
-  id: string;
-  name: string;
-  employees: number;
-};
+import { useDepartments, useDesignations } from "@/hooks/useDesignations";
+import { useCreateEmployee, useEmployees } from "@/hooks/useEmployees";
+import type { EmploymentType } from "@/types/employee";
 
 /* =========================================================
    PAGE
@@ -55,23 +39,29 @@ export default function AddEmployeePage() {
     joiningDate: "",
     location: "",
     employmentType: "FULL_TIME",
+    employmentStatus: "ACTIVE",
+    managerId: "",
+    role: "EMPLOYEE",
   });
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  /* =======================================================
-     DEPARTMENT STATE
-  ======================================================= */
-
-  const [loading, setLoading] = useState(true);
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const {
+    data: departments = [],
+    isLoading: loading,
+    isError: departmentError,
+  } = useDepartments();
 
   /* =======================================================
      TANSTACK MUTATION
   ======================================================= */
 
   const createEmployeeMutation = useCreateEmployee();
+  const { data: employeeData } = useEmployees({ page: 1, limit: 100 });
+  const managers = employeeData?.employees.filter(
+    (employee) => employee.role === "MANAGER" && employee.status
+  ) ?? [];
 
   /* =======================================================
      DESIGNATIONS
@@ -99,60 +89,6 @@ export default function AddEmployeePage() {
       [name]: value,
     }));
   };
-
-  /* =======================================================
-     FETCH DEPARTMENTS
-  ======================================================= */
-
-  useEffect(() => {
-    fetchAllDepartments();
-  }, []);
-
-const fetchAllDepartments = async () => {
-  try {
-    setLoading(true);
-    setError("");
-
-    const response = await api.get("/departments");
-
-    const data = response.data;
-
-    console.log("Departments:", data);
-
-    if (data.success) {
-      const formattedDepartments: Department[] =
-        (data.departments ?? []).map(
-          (department: DepartmentApiResponse) => ({
-            id: String(department.id),
-            name:
-              department.name?.trim() ||
-              "Unnamed Department",
-            employees:
-              department.employeeCount ??
-              department.employees ??
-              0,
-          })
-        );
-
-      setDepartments(formattedDepartments);
-    } else {
-      setDepartments([]);
-      setError(
-        data.message || "Failed to load departments."
-      );
-    }
-  } catch (error) {
-    console.error(
-      "Error fetching departments:",
-      error
-    );
-
-    setDepartments([]);
-    setError("Failed to load departments.");
-  } finally {
-    setLoading(false);
-  }
-};
 
   /* =======================================================
      SUBMIT
@@ -217,7 +153,16 @@ const fetchAllDepartments = async () => {
           formData.location.trim() || null,
 
         employmentType:
-          formData.employmentType || null,
+          (formData.employmentType || null) as EmploymentType | null,
+
+        employmentStatus:
+          formData.employmentStatus as "ACTIVE" | "PROBATION",
+
+        managerId:
+          formData.managerId || null,
+
+        role:
+          formData.role as "EMPLOYEE" | "MANAGER",
       },
 
       {
@@ -233,20 +178,18 @@ const fetchAllDepartments = async () => {
 
           setTimeout(() => {
             router.push(
-              "/admin"
+              "/employees"
             );
           }, 1500);
         },
 
-        onError: (error: any) => {
-          console.error(
-            "Create employee error:",
-            error?.response?.data ||
-              error
-          );
+        onError: (error: unknown) => {
+          console.error("Create employee error:", error);
 
           setError(
-            error?.response?.data?.message ||
+            (isAxiosError<{ message?: string }>(error)
+              ? error.response?.data?.message
+              : undefined) ||
               "Failed to create employee."
           );
         },
@@ -259,7 +202,7 @@ const fetchAllDepartments = async () => {
   ======================================================= */
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-50/50 p-4 md:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
 
         {/* ================= HEADER ================= */}
@@ -272,7 +215,7 @@ const fetchAllDepartments = async () => {
               type="button"
               onClick={() =>
                 router.push(
-                  "/"
+                  "/employees"
                 )
               }
               className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100"
@@ -546,10 +489,10 @@ const fetchAllDepartments = async () => {
                           (department) => (
                             <option
                               key={
-                                department.id
+                                String(department.id)
                               }
                               value={
-                                department.id
+                                String(department.id)
                               }
                             >
                               {
@@ -561,6 +504,11 @@ const fetchAllDepartments = async () => {
                       </select>
 
                     </div>
+                    {departmentError && (
+                      <p className="mt-1 text-xs text-red-600">
+                        Failed to load departments. Refresh and try again.
+                      </p>
+                    )}
 
                   </div>
 
@@ -698,6 +646,55 @@ const fetchAllDepartments = async () => {
 
                   </div>
 
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      System Role
+                    </label>
+                    <select
+                      name="role"
+                      value={formData.role}
+                      onChange={handleChange}
+                      className="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm outline-none focus:border-[#0BA5F5]"
+                    >
+                      <option value="EMPLOYEE">Employee</option>
+                      <option value="MANAGER">Manager</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Reporting Manager
+                    </label>
+                    <select
+                      name="managerId"
+                      value={formData.managerId}
+                      onChange={handleChange}
+                      className="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm outline-none focus:border-[#0BA5F5]"
+                    >
+                      <option value="">No manager assigned</option>
+                      {managers.map((manager) => (
+                        <option key={manager.id} value={manager.id}>
+                          {manager.name} ({manager.loginId})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Employment Status
+                    </label>
+                    <select
+                      name="employmentStatus"
+                      value={formData.employmentStatus}
+                      onChange={handleChange}
+                      className="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm outline-none focus:border-[#0BA5F5]"
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="PROBATION">Probation</option>
+                    </select>
+                  </div>
+
                 </div>
 
               </div>
@@ -726,7 +723,7 @@ const fetchAllDepartments = async () => {
                 type="button"
                 onClick={() =>
                   router.push(
-                    "/admin"
+                    "/employees"
                   )
                 }
                 className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100"

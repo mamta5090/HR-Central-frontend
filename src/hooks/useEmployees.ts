@@ -9,12 +9,15 @@ import {
 import {
   getEmployees,
   getEmployeeById,
+  getMyEmployeeProfile,
   createEmployee,
   updateEmployee,
+  updateMyEmployeeProfile,
   deleteEmployee,
 } from "@/services/employee.service";
 
 import type {
+  EmployeeFilters,
   CreateEmployeePayload,
   UpdateEmployeePayload,
 } from "@/types/employee";
@@ -26,21 +29,27 @@ import type {
 export const employeeKeys = {
   all: ["employees"] as const,
 
-  list: () =>
-    [...employeeKeys.all, "list"] as const,
+  list: (filters: EmployeeFilters = {}) =>
+    [...employeeKeys.all, "list", filters] as const,
 
   detail: (id: string) =>
     [...employeeKeys.all, "detail", id] as const,
+
+  me: () => [...employeeKeys.all, "me"] as const,
 };
 
 /* =========================================================
    GET ALL EMPLOYEES
 ========================================================= */
 
-export const useEmployees = () => {
+export const useEmployees = (
+  filters: EmployeeFilters = {},
+  enabled = true
+) => {
   return useQuery({
-    queryKey: employeeKeys.list(),
-    queryFn: getEmployees,
+    queryKey: employeeKeys.list(filters),
+    queryFn: () => getEmployees(filters),
+    enabled,
   });
 };
 
@@ -53,6 +62,23 @@ export const useEmployee = (id?: string) => {
     queryKey: employeeKeys.detail(id || ""),
     queryFn: () => getEmployeeById(id as string),
     enabled: !!id,
+  });
+};
+
+export const useMyEmployeeProfile = () =>
+  useQuery({
+    queryKey: employeeKeys.me(),
+    queryFn: getMyEmployeeProfile,
+  });
+
+export const useUpdateMyEmployeeProfile = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateMyEmployeeProfile,
+    onSuccess: (employee) => {
+      queryClient.setQueryData(employeeKeys.me(), employee);
+      queryClient.invalidateQueries({ queryKey: employeeKeys.all });
+    },
   });
 };
 

@@ -125,7 +125,7 @@ export default function EditDepartmentPage() {
   // Loading
   if (loading) {
     return (
-      <main className="w-full bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
+      <main className="w-full bg-slate-50/50 p-5 sm:p-7 lg:p-8">
         <div className="flex items-center justify-center py-20">
           <div className="flex flex-col items-center gap-3">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-[#420102]" />
@@ -139,7 +139,7 @@ export default function EditDepartmentPage() {
   }
 
   return (
-    <main className="w-full bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
+    <main className="w-full bg-slate-50/50 p-5 sm:p-7 lg:p-8">
       <div className="mx-auto max-w-8xl">
 
         {/* Header */}

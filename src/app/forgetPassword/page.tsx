@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#4b5563]">
+    <div className="min-h-screen bg-slate-50/50 text-[#4b5563]">
       {/* ================= HEADER ================= */}
       <header className="h-[80px] flex items-center px-8 md:px-[10%]">
         <Link href="/login">

@@ -129,7 +129,7 @@ export default function EmployeeLayout({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 antialiased">
+    <div className="min-h-screen bg-slate-50/50 text-slate-800 antialiased">
       {/* =====================================================
           SIDEBAR
       ===================================================== */}

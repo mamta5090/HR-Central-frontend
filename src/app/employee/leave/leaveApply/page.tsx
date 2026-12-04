@@ -246,7 +246,7 @@ export default function LeaveApplyPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 antialiased">
+    <div className="min-h-screen bg-slate-50/50 text-slate-800 antialiased">
       <main className="mx-auto max-w-8xl px-2 py-8 sm:px-4 lg:px-1">
         {/* Navigation Tabs */}
         <div className="mb-6 flex justify-center">

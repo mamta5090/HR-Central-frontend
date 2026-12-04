@@ -36,7 +36,7 @@ const modules = [
   {
     title: "Recruitment",
     description: "Track recruitment and open positions.",
-    href: "#recruitment",
+    href: "/admin/recruitment",
     detail: "Recruitment overview",
   },
   {
@@ -58,7 +58,6 @@ const teamTools = [
 const emptyStates = [
   { id: "team-attendance", title: "Team attendance" },
   { id: "payroll", title: "Payroll" },
-  { id: "recruitment", title: "Recruitment" },
   { id: "reports", title: "Reports" },
   { id: "goals", title: "Team goals" },
   { id: "performance", title: "Performance reviews" },

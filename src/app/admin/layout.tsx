@@ -13,6 +13,7 @@ import {
   Clock3,
   X,
   Banknote,
+  BriefcaseBusiness,
 } from "lucide-react";
 
 /* =========================================================
@@ -295,6 +296,12 @@ export default function DashboardLayout({
                   label="Payroll"
                   href="/admin/payroll"
                   active={pathname === "/admin/payroll"}
+                />
+                <SidebarItem
+                  icon={<BriefcaseBusiness size={17} />}
+                  label="Recruitment"
+                  href="/admin/recruitment"
+                  active={pathname.startsWith("/admin/recruitment")}
                 />
                 <SidebarItem
                   icon={<Users size={17} />}

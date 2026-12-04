@@ -9,6 +9,7 @@ import {
   ClipboardList,
   WalletCards,
   CalendarDays,
+  CalendarClock,
   Clock3,
   FileText,
   Users,
@@ -297,6 +298,13 @@ export default function EmployeeLayout({
             label="Document Center"
             href="/employee/documents"
             active={pathname.startsWith("/employee/documents")}
+          />
+
+          <SidebarItem
+            icon={<CalendarClock size={17} />}
+            label="My Interviews"
+            href="/employee/interviews"
+            active={pathname.startsWith("/employee/interviews")}
           />
 
           <SidebarItem

@@ -129,13 +129,6 @@ export default function EmployeeProfilePage() {
     .slice(0, 2)
     .toUpperCase();
 
-  if (currentUserLoading) {
-    return <p className="p-8 text-sm text-gray-500">Loading your employee profile...</p>;
-  }
-  if (currentUserError || !currentUser) {
-    return <p role="alert" className="p-8 text-sm text-red-700">Unable to load your employee profile.</p>;
-  }
-
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-5 sm:p-7 lg:p-8">
       <header>

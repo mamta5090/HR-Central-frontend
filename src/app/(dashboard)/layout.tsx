@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -16,7 +16,61 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeft,
+  LogOut,
 } from "lucide-react";
+
+type StoredUser = {
+  id?: number;
+  name?: string;
+  email?: string;
+  role?: "ADMIN" | "HR" | "MANAGER" | "EMPLOYEE";
+};
+
+type NavigationItem = {
+  label: string;
+  href?: string;
+  icon: React.ReactNode;
+};
+
+const subscribeToUser = (callback: () => void) => {
+  window.addEventListener("storage", callback);
+  window.addEventListener("auth-user-updated", callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("auth-user-updated", callback);
+  };
+};
+
+const getStoredUser = () => window.localStorage.getItem("user");
+const getServerUser = () => null;
+
+const adminNavigation: NavigationItem[] = [
+  { label: "Dashboard", href: "/", icon: <LayoutDashboard size={17} /> },
+  { label: "Employees", href: "/employees", icon: <Users size={17} /> },
+  { label: "Leave Management", icon: <CalendarDays size={17} /> },
+  { label: "Payroll", icon: <WalletCards size={17} /> },
+  { label: "Departments", href: "/departments", icon: <WalletCards size={17} /> },
+];
+
+const hrNavigation: NavigationItem[] = [
+  { label: "Dashboard", href: "/hr", icon: <LayoutDashboard size={17} /> },
+  { label: "Employee management", href: "/employees", icon: <Users size={17} /> },
+  { label: "Attendance", href: "/hr#attendance", icon: <CalendarDays size={17} /> },
+  { label: "Leave", href: "/hr#leave", icon: <CalendarDays size={17} /> },
+  { label: "Payroll", href: "/hr#payroll", icon: <WalletCards size={17} /> },
+  { label: "Recruitment", href: "/hr#recruitment", icon: <Users size={17} /> },
+  { label: "Reports", href: "/hr#reports", icon: <Settings size={17} /> },
+];
+
+const employeeNavigation: NavigationItem[] = [
+  { label: "Dashboard", href: "/employee", icon: <LayoutDashboard size={17} /> },
+  { label: "Own profile", href: "/employee#profile", icon: <Users size={17} /> },
+  { label: "Own attendance", href: "/employee#attendance", icon: <CalendarDays size={17} /> },
+  { label: "Leave requests", href: "/employee#leave", icon: <CalendarDays size={17} /> },
+  { label: "Payslips", href: "/employee#payslips", icon: <WalletCards size={17} /> },
+  { label: "Performance information", href: "/employee#performance", icon: <Settings size={17} /> },
+];
 
 /* =========================================================
    SIDEBAR ITEM
@@ -105,6 +159,39 @@ export default function DashboardLayout({
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const pathname = usePathname();
+  const router = useRouter();
+  const storedUser = useSyncExternalStore(
+    subscribeToUser,
+    getStoredUser,
+    getServerUser
+  );
+  let currentUser: StoredUser | null = null;
+
+  try {
+    currentUser = storedUser ? (JSON.parse(storedUser) as StoredUser) : null;
+  } catch {
+    currentUser = null;
+  }
+
+  const activeRole = pathname.startsWith("/hr")
+    ? "HR"
+    : pathname.startsWith("/employee")
+      ? "EMPLOYEE"
+      : currentUser?.role;
+
+  const navigation =
+    activeRole === "HR"
+      ? hrNavigation
+      : activeRole === "EMPLOYEE"
+        ? employeeNavigation
+        : adminNavigation;
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.dispatchEvent(new Event("auth-user-updated"));
+    router.replace("/login");
+  };
 
   const isActive = (path: string) => pathname === path;
 
@@ -125,6 +212,7 @@ export default function DashboardLayout({
         <aside
           className={`
             fixed left-0 top-0 z-40 h-screen w-[250px]
+            overflow-y-auto
             border-r border-gray-100 bg-white
             transition-transform duration-300
             lg:relative lg:h-auto lg:translate-x-0
@@ -163,36 +251,15 @@ export default function DashboardLayout({
               </p>
 
               <nav className="space-y-1">
-                <SidebarItem
-                  icon={<LayoutDashboard size={17} />}
-                  label="Dashboard"
-                  href="/"
-                  active={isActive("/")}
-                />
-
-                <SidebarItem
-                  icon={<Users size={17} />}
-                  label="Employees"
-                  href="/employees"
-                  active={isActive("/employees")}
-                />
-
-                <SidebarItem
-                  icon={<CalendarDays size={17} />}
-                  label="Leave Management"
-                />
-
-                <SidebarItem
-                  icon={<WalletCards size={17} />}
-                  label="Payroll"
-                />
-
-                <SidebarItem
-                  icon={<WalletCards size={17} />}
-                  label="Departments"
-                  href="/departments"
-                  active={isActive("/departments")}
-                />
+                {navigation.map((item) => (
+                  <SidebarItem
+                    key={item.label}
+                    icon={item.icon}
+                    label={item.label}
+                    href={item.href}
+                    active={isActive(item.href || "")}
+                  />
+                ))}
               </nav>
             </div>
 
@@ -251,15 +318,25 @@ export default function DashboardLayout({
 
             <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 p-2.5">
               <div className="flex items-center gap-2.5">
-                <Avatar initials="WD" />
+                <Avatar
+                  initials={
+                    currentUser?.name
+                      ?.trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part[0])
+                      .join("")
+                      .toUpperCase() || "U"
+                  }
+                />
 
                 <div>
                   <p className="text-xs font-semibold">
-                    William Dolaz
+                    {currentUser?.name || "Your account"}
                   </p>
 
                   <p className="text-[9px] text-gray-400">
-                    HR Manager
+                    {currentUser?.role || "Not signed in"}
                   </p>
                 </div>
               </div>
@@ -269,6 +346,15 @@ export default function DashboardLayout({
                 className="text-gray-400"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-xs font-medium text-gray-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+            >
+              <LogOut size={15} />
+              Log out
+            </button>
           </div>
         </aside>
 
@@ -296,9 +382,14 @@ export default function DashboardLayout({
               )}
 
               <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-                {pathname === "/" && "Dashboard"}
-                {pathname === "/employees" && "Employees"}
-                {pathname === "/departments" && "Departments"}
+                {pathname === "/"
+                  ? "Dashboard"
+                  : pathname === "/hr"
+                    ? "HR Dashboard"
+                    : pathname === "/employee"
+                      ? "Employee Dashboard"
+                      : navigation.find((item) => item.href === pathname)?.label ||
+                        (pathname === "/departments" ? "Departments" : "Dashboard")}
               </h2>
             </div>
 

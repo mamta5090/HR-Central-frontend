@@ -48,8 +48,16 @@ export default function LoginPage() {
       // Store authentication data
       localStorage.setItem("token", token);
       localStorage.setItem("user", JSON.stringify(user));
+      window.dispatchEvent(new Event("auth-user-updated"));
 
-      router.replace("/");
+      const dashboardPath =
+        user.role === "HR"
+          ? "/hr"
+          : user.role === "EMPLOYEE"
+            ? "/employee"
+            : "/";
+
+      router.replace(dashboardPath);
     } catch (error: any) {
       console.error("Login error:", error);
 

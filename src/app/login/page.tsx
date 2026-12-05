@@ -666,10 +666,12 @@ import {
   ShieldCheck,
   Users,
   LockKeyhole,
+  Sparkles,
 } from "lucide-react";
 
 import { useLogin } from "../../hooks/auth/useLogin";
-import type { LoginPayload } from "@/types/auth";
+import type { LoginPayload, LoginResponse } from "@/types/auth";
+import { DEMO_ACCOUNTS, type DemoRole } from "@/config/demoAccounts";
 
 /* =========================================================
    IMAGE
@@ -711,17 +713,48 @@ export default function LoginPage() {
      Backend logic kept exactly the same
   ========================================================= */
 
-  const handleSubmit = (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
-    e.preventDefault();
+  const handleLoginSuccess = (data: LoginResponse) => {
+    console.log("LOGIN RESPONSE:", data);
+    console.log("USER ROLE:", data.user.role);
 
-    /* -------------------------------------------------------
-       Clear old messages
-    ------------------------------------------------------- */
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
 
+    setSuccessMessage(`Login successful! Welcome ${data.user.name}.`);
+
+    setTimeout(() => {
+      if (data.user.role === "ADMIN") {
+        router.push("/admin");
+      } else if (data.user.role === "HR" || data.user.role === "MANAGER") {
+        router.push("/hr");
+      } else {
+        router.push("/employee/profile");
+      }
+    }, 1000);
+  };
+
+  const handleLoginError = (error: any) => {
+    console.error("Login error:", error?.response?.data || error);
+
+    const message =
+      error?.response?.data?.message ||
+      error?.message ||
+      "Login failed. Please check your credentials.";
+
+    setErrorMessage(message);
+  };
+
+  const submitLogin = (payload: LoginPayload) => {
     setSuccessMessage("");
     setErrorMessage("");
+    loginMutation.mutate(payload, {
+      onSuccess: handleLoginSuccess,
+      onError: handleLoginError,
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
     /* -------------------------------------------------------
        Basic validation
@@ -752,79 +785,34 @@ export default function LoginPage() {
       password,
     };
 
-    console.log("Login payload:", payload);
+    submitLogin(payload);
+  };
 
-    /* -------------------------------------------------------
-       Login API
-    ------------------------------------------------------- */
+  /* =========================================================
+     DEMO LOGIN
+     One click fills the form and signs in with a demo account.
+  ========================================================= */
 
-    loginMutation.mutate(payload, {
-      /* =====================================================
-         SUCCESS
-      ====================================================== */
+  const handleDemoLogin = (key: DemoRole) => {
+    const demo = DEMO_ACCOUNTS[key];
 
-      onSuccess: (data) => {
-        console.log("LOGIN RESPONSE:", data);
-        console.log("USER ROLE:", data.user.role);
+    if (!demo.password) {
+      setSuccessMessage("");
+      setErrorMessage(
+        "This demo account is not configured yet. Please use another login."
+      );
+      return;
+    }
 
-        /* ---------------------------------------------------
-           Save token
-        --------------------------------------------------- */
+    setRole(demo.role);
+    setLoginId(demo.loginId);
+    setEmail(demo.email);
+    setPassword(demo.password);
+    setShowPassword(false);
 
-        localStorage.setItem(
-          "token",
-          data.token
-        );
-
-        /* ---------------------------------------------------
-           Save user
-        --------------------------------------------------- */
-
-        localStorage.setItem(
-          "user",
-          JSON.stringify(data.user)
-        );
-
-        /* ---------------------------------------------------
-           Success message
-        --------------------------------------------------- */
-
-        setSuccessMessage(
-          `Login successful! Welcome ${data.user.name}.`
-        );
-
-        /* ---------------------------------------------------
-           Role based redirect
-        --------------------------------------------------- */
-
-        setTimeout(() => {
-          if (data.user.role === "ADMIN") {
-            router.push("/admin");
-          } else if (data.user.role === "HR" || data.user.role === "MANAGER") {
-            router.push("/hr");
-          } else {
-            router.push("/employee/profile");
-          }
-        }, 1000);
-      },
-
-      /* =====================================================
-         ERROR
-      ====================================================== */
-
-      onError: (error: any) => {
-        console.error(
-          "Login error:",
-          error?.response?.data || error
-        );
-
-        const message =
-          error?.response?.data?.message ||
-          error?.message ||
-          "Login failed. Please check your credentials.";
-
-        setErrorMessage(message);
-      },
+    submitLogin({
+      email: demo.email,
+      password: demo.password,
     });
   };
 
@@ -1083,6 +1071,73 @@ export default function LoginPage() {
                   </div>
 
                 )}
+
+                {/* =================================================
+                    DEMO ACCESS
+                    One-click login for reviewers
+                ================================================== */}
+
+                <div className="mb-4 rounded-[10px] border border-[#e2e8f0] bg-[#f8fafc] px-3.5 py-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={13} className="text-[#4e7eea]" />
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8a97a8]">
+                      Demo Access
+                    </p>
+                  </div>
+
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDemoLogin("ADMIN")}
+                      disabled={loginMutation.isPending || !!successMessage}
+                      className="
+                        h-[34px]
+                        rounded-[7px]
+                        border
+                        border-[#d9e0e8]
+                        bg-white
+                        text-[11px]
+                        font-semibold
+                        text-[#4b5563]
+                        transition
+                        hover:border-[#4e7eea]
+                        hover:text-[#4e7eea]
+                        disabled:cursor-not-allowed
+                        disabled:opacity-60
+                      "
+                    >
+                      Login as Admin
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDemoLogin("EMPLOYEE")}
+                      disabled={loginMutation.isPending || !!successMessage}
+                      className="
+                        h-[34px]
+                        rounded-[7px]
+                        border
+                        border-[#d9e0e8]
+                        bg-white
+                        text-[11px]
+                        font-semibold
+                        text-[#4b5563]
+                        transition
+                        hover:border-[#4e7eea]
+                        hover:text-[#4e7eea]
+                        disabled:cursor-not-allowed
+                        disabled:opacity-60
+                      "
+                    >
+                      Login as Employee
+                    </button>
+                  </div>
+
+                  <p className="mt-2 text-[10px] leading-4 text-[#9aa9bb]">
+                    One-click demo login for reviewers. Use the Admin account
+                    to explore the complete application.
+                  </p>
+                </div>
 
                 {/* =================================================
                     FORM

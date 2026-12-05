@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Users,
   CalendarDays,
@@ -16,6 +17,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAllLeaveRequests, useApproveLeaveRequest, useRejectLeaveRequest } from "@/hooks/useLeaveRequests";
+import { useDashboardSummary } from "@/hooks/useDashboard";
 import { LeaveRequestStatus } from "@/types/leaveRequest";
 
 /* =========================================================
@@ -31,12 +33,6 @@ type LeaveDisplay = {
   type: string;
   date: string;
   status: LeaveStatus;
-};
-
-type Employee = {
-  name: string;
-  initials: string;
-  date: string;
 };
 
 /* =========================================================
@@ -62,45 +58,32 @@ const formatDateRange = (from: string, to: string) => {
   return `${d1.toLocaleDateString("en-US", opts)} - ${d2.toLocaleDateString("en-US", opts)}`;
 };
 
-const employees: Employee[] = [
-  {
-    name: "Cody Fisher",
-    initials: "CF",
-    date: "Leave 18 Jan 2026",
-  },
-  {
-    name: "Robert Fox",
-    initials: "RF",
-    date: "Leave 20 - 22 Jan 2026",
-  },
-  {
-    name: "Jenny Wilson",
-    initials: "JW",
-    date: "Leave 19 Jan 2026",
-  },
-  {
-    name: "Jacob Jones",
-    initials: "JJ",
-    date: "Leave 21-26 Jan 2026",
-  },
-  {
-    name: "Darrell Steward",
-    initials: "DS",
-    date: "Leave 28-29 Feb 2026",
-  },
-  {
-    name: "Leslie Alexander",
-    initials: "LA",
-    date: "Leave 1 Mar 2026",
-  },
-];
+const formatMoney = (value: number, currencyCode: string) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: currencyCode,
+    maximumFractionDigits: 2,
+  }).format(value);
+
+const formatMonthLabel = (year: number, month: number) =>
+  new Date(year, month - 1, 1).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
 
 /* =========================================================
    DASHBOARD PAGE
 ========================================================= */
 
 export default function DashboardPage() {
-  const [activeStatus, setActiveStatus] = useState("On Leave");
+  const [activeStatus, setActiveStatus] = useState<"onLeave" | "inactive" | "onboarding">("onLeave");
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  });
+  const dashboardQuery = useDashboardSummary(selectedMonth);
+  const dashboard = dashboardQuery.data;
+  const dashboardLoading = dashboardQuery.isLoading;
   const { data: allRequests, isLoading } = useAllLeaveRequests();
   const approveMutation = useApproveLeaveRequest();
   const rejectMutation = useRejectLeaveRequest();
@@ -121,39 +104,80 @@ export default function DashboardPage() {
     status: mapStatus(r.status),
   }));
 
+  const statusTabs = [
+    { key: "onLeave" as const, label: "On Leave" },
+    { key: "inactive" as const, label: "Inactive" },
+    { key: "onboarding" as const, label: "On Boarding" },
+  ];
+  const statusEmployees = dashboard?.employeeStatus[activeStatus] ?? [];
+  const payroll = dashboard?.payroll;
+  const currency = payroll?.currencyCode ?? "INR";
+  const payrollTotal = payroll?.net ?? 0;
+  const paidAmount = payroll?.paidSalary ?? 0;
+  const unpaidAmount = payroll?.pendingSalary ?? 0;
+  const paidPercent = payrollTotal > 0 ? Math.round((paidAmount / payrollTotal) * 100) : 0;
+  const payrollCompletion =
+    payroll && payroll.employees > 0
+      ? Math.round((payroll.paidEmployees / payroll.employees) * 100)
+      : 0;
+  const monthOptions = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date();
+    date.setDate(1);
+    date.setMonth(date.getMonth() - index);
+    return {
+      year: date.getFullYear(),
+      month: date.getMonth() + 1,
+      label: formatMonthLabel(date.getFullYear(), date.getMonth() + 1),
+    };
+  });
+  const selectedMonthValue = `${selectedMonth.year}-${String(selectedMonth.month).padStart(2, "0")}`;
+
   return (
     <div className="p-5 sm:p-7 lg:p-8">
+      {dashboardQuery.isError && (
+        <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <span>Could not load dashboard data.</span>
+          <button
+            type="button"
+            onClick={() => void dashboardQuery.refetch()}
+            className="font-semibold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* TOP CARDS */}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <StatsCard
           icon={<Users size={17} />}
           title="Total Employees"
-          value="128"
-          badge="+12 this month"
+          value={dashboardLoading ? "—" : String(dashboard?.employees.total ?? 0)}
+          badge={`+${dashboard?.employees.newThisMonth ?? 0} this month`}
           badgeType="success"
-          footer="Active: 121"
-          footerRight="Inactive: 7"
+          footer={`Active: ${dashboard?.employees.active ?? 0}`}
+          footerRight={`Inactive: ${dashboard?.employees.inactive ?? 0}`}
         />
 
         <StatsCard
           icon={<CalendarCheck size={17} />}
           title="Leave Requests"
-          value={isLoading ? "—" : String(leaveRequests.filter((r) => r.status === "Pending" || r.status === "Approved" || r.status === "Rejected").length)}
+          value={dashboardLoading ? "—" : String(dashboard?.leave.pending ?? 0)}
           badge="pending requests"
           badgeType="danger"
-          footer={`${leaveRequests.length} Total Requests`}
+          footer={`${dashboard?.leave.total ?? 0} Total Requests`}
           action
         />
 
         <StatsCard
           icon={<CircleDollarSign size={17} />}
           title="Payroll Completion"
-          value="98"
-          suffix="/128"
-          badge="76% completed"
+          value={dashboardLoading ? "—" : String(payroll?.paidEmployees ?? 0)}
+          suffix={`/${payroll?.employees ?? 0}`}
+          badge={`${payrollCompletion}% completed`}
           badgeType="warning"
-          footer="30 Payment Remaining"
+          footer={`${payroll?.pendingEmployees ?? 0} Payment Remaining`}
           action
         />
       </div>
@@ -169,10 +193,13 @@ export default function DashboardPage() {
               Leave Management
             </h3>
 
-            <button className="flex items-center gap-1 text-[11px] font-medium text-gray-500 hover:text-[#2563eb]">
+            <Link
+              href="/admin/leave-requests"
+              className="flex items-center gap-1 text-[11px] font-medium text-gray-500 hover:text-[#2563eb]"
+            >
               See All
               <ArrowRight size={13} />
-            </button>
+            </Link>
           </div>
 
           {/* TABLE HEADER */}
@@ -297,36 +324,33 @@ export default function DashboardPage() {
                 Employee Status
               </h3>
 
-              <button className="flex items-center gap-1 rounded-md border border-gray-100 px-2 py-1.5 text-[10px] text-gray-500 hover:bg-gray-50">
+              <Link
+                href="/employees"
+                className="flex items-center gap-1 rounded-md border border-gray-100 px-2 py-1.5 text-[10px] text-gray-500 hover:bg-gray-50"
+              >
                 See All
                 <ArrowRight size={12} />
-              </button>
+              </Link>
             </div>
 
             {/* TABS */}
 
             <div className="mx-4 mt-4 flex rounded-lg bg-gray-50 p-1">
-              {[
-                "On Leave",
-                "Inactive",
-                "On Boarding",
-              ].map((status) => (
+              {statusTabs.map((tab) => (
                 <button
-                  key={status}
-                  onClick={() =>
-                    setActiveStatus(status)
-                  }
+                  key={tab.key}
+                  onClick={() => setActiveStatus(tab.key)}
                   className={`
                     flex-1 rounded-md py-2
                     text-[9px]
                     transition
-                    ${activeStatus === status
+                    ${activeStatus === tab.key
                       ? "bg-[#2563eb] font-medium text-white shadow-sm"
                       : "text-gray-500"
                     }
                   `}
                 >
-                  {status}
+                  {tab.label}
                 </button>
               ))}
             </div>
@@ -334,26 +358,38 @@ export default function DashboardPage() {
             {/* EMPLOYEES */}
 
             <div className="mt-2 px-4 pb-3">
-              {employees.map((employee) => (
-                <div
-                  key={employee.name}
-                  className="flex items-center gap-2.5 border-b border-gray-100 py-3 last:border-b-0"
-                >
-                  <Avatar
-                    initials={employee.initials}
-                  />
-
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium">
-                      {employee.name}
-                    </p>
-
-                    <p className="mt-0.5 text-[9px] text-gray-400">
-                      {employee.date}
-                    </p>
-                  </div>
+              {dashboardLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                  <span className="ml-2 text-[10px] text-gray-500">Loading employees…</span>
                 </div>
-              ))}
+              ) : statusEmployees.length === 0 ? (
+                <div className="py-8 text-center text-[10px] text-gray-400">
+                  No employees in this status.
+                </div>
+              ) : (
+                statusEmployees.map((employee, index) => (
+                  <div
+                    key={employee.id}
+                    className="flex items-center gap-2.5 border-b border-gray-100 py-3 last:border-b-0"
+                  >
+                    <Avatar
+                      initials={employee.initials}
+                      index={index}
+                    />
+
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium">
+                        {employee.name}
+                      </p>
+
+                      <p className="mt-0.5 text-[9px] text-gray-400">
+                        {employee.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </section>
 
@@ -365,10 +401,30 @@ export default function DashboardPage() {
                 Payroll Overview
               </h3>
 
-              <button className="flex items-center gap-1 rounded-md border border-gray-100 px-2 py-1.5 text-[10px] text-gray-500">
-                Jan 2026
-                <ChevronDown size={11} />
-              </button>
+              <div className="relative">
+                <select
+                  value={selectedMonthValue}
+                  onChange={(event) => {
+                    const [year, month] = event.target.value.split("-").map(Number);
+                    setSelectedMonth({ year, month });
+                  }}
+                  aria-label="Payroll month"
+                  className="appearance-none rounded-md border border-gray-100 bg-white py-1.5 pl-2 pr-6 text-[10px] text-gray-500 focus:outline-none"
+                >
+                  {monthOptions.map((option) => (
+                    <option
+                      key={`${option.year}-${option.month}`}
+                      value={`${option.year}-${String(option.month).padStart(2, "0")}`}
+                    >
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={11}
+                  className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+              </div>
             </div>
 
             <div className="mt-5">
@@ -377,14 +433,17 @@ export default function DashboardPage() {
               </p>
 
               <h4 className="mt-1 text-2xl font-medium tracking-tight">
-                $512,872.92
+                {dashboardLoading ? "—" : formatMoney(payrollTotal, currency)}
               </h4>
             </div>
 
             {/* BAR */}
 
             <div className="mt-5 flex h-11 gap-1.5">
-              <div className="flex-[1.7] rounded-lg bg-[#2563eb]" />
+              <div
+                className="rounded-lg bg-[#2563eb] transition-all"
+                style={{ width: `${paidPercent}%` }}
+              />
               <div className="flex-1 rounded-lg bg-gray-200" />
             </div>
 
@@ -400,7 +459,7 @@ export default function DashboardPage() {
                 </div>
 
                 <span className="font-medium">
-                  321,272.90
+                  {formatMoney(paidAmount, currency)}
                 </span>
               </div>
 
@@ -413,15 +472,18 @@ export default function DashboardPage() {
                 </div>
 
                 <span className="font-medium">
-                  191,600.02
+                  {formatMoney(unpaidAmount, currency)}
                 </span>
               </div>
             </div>
 
-            <button className="mt-5 flex w-full items-center justify-center gap-1 rounded-lg border border-gray-200 py-2.5 text-xs font-medium transition hover:bg-gray-50">
+            <Link
+              href="/admin/payroll"
+              className="mt-5 flex w-full items-center justify-center gap-1 rounded-lg border border-gray-200 py-2.5 text-xs font-medium transition hover:bg-gray-50"
+            >
               View All
               <ArrowRight size={13} />
-            </button>
+            </Link>
           </section>
         </div>
       </div>

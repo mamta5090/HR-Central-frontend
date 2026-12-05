@@ -119,13 +119,14 @@ export default function EmployeeLayout({
   const { data: currentUser } = useCurrentUser();
 
   // Helper to extract user initials cleanly
-  const userName = currentUser?.name || "Mamta Singh";
-  const userInitials = userName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .substring(0, 2)
-    .toUpperCase();
+  const userName = currentUser?.name || "Employee";
+  const userInitials =
+    userName
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .substring(0, 2)
+      .toUpperCase() || "EM";
 
   return (
     <div className="min-h-screen bg-slate-50/50 text-slate-800 antialiased">

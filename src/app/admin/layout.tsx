@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useDashboardSummary } from "@/hooks/useDashboard";
+import { useLogout } from "@/hooks/auth/useLogout";
 import {
   LayoutDashboard,
   Users,
@@ -15,6 +16,7 @@ import {
   X,
   Banknote,
   BriefcaseBusiness,
+  LogOut,
 } from "lucide-react";
 
 /* =========================================================
@@ -130,6 +132,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const [leaveOpen, setLeaveOpen] = useState(true);
   const { data: dashboard } = useDashboardSummary();
+  const logout = useLogout();
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -328,10 +331,20 @@ export default function DashboardLayout({
             <div className="flex-1" />
 
             {/* =================================================
-                UPGRADE CARD
+                LOG OUT
             ================================================= */}
 
-          
+            <button
+              type="button"
+              onClick={logout}
+              className="group mt-4 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-[#6B7280] transition-all duration-200 hover:bg-red-50 hover:text-red-600"
+            >
+              <LogOut
+                size={17}
+                className="text-[#6B7280] transition-colors duration-200 group-hover:text-red-600"
+              />
+              <span>Log out</span>
+            </button>
           </div>
         </aside>
 

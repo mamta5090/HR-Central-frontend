@@ -17,9 +17,11 @@ import {
   GitBranch,
   ChevronRight,
   Settings,
+  LogOut,
 } from "lucide-react";
 import { useState } from "react";
 import { useCurrentUser } from "@/hooks/auth/useLogin";
+import { useLogout } from "@/hooks/auth/useLogout";
 
 interface SidebarItemProps {
   icon: React.ReactNode;
@@ -117,6 +119,7 @@ export default function EmployeeLayout({
   const [openSalary, setOpenSalary] = useState(false);
 
   const { data: currentUser } = useCurrentUser();
+  const logout = useLogout();
 
   // Helper to extract user initials cleanly
   const userName = currentUser?.name || "Employee";
@@ -165,13 +168,24 @@ export default function EmployeeLayout({
               </Link>
             </div>
 
-            <Link
-              href="/employee/settings"
-              className="text-slate-400 hover:text-slate-600 transition-colors"
-              aria-label="Settings"
-            >
-              <Settings size={15} />
-            </Link>
+            <div className="flex items-center gap-1.5">
+              <Link
+                href="/employee/settings"
+                className="text-slate-400 hover:text-slate-600 transition-colors"
+                aria-label="Settings"
+              >
+                <Settings size={15} />
+              </Link>
+              <button
+                type="button"
+                onClick={logout}
+                className="text-slate-400 hover:text-red-600 transition-colors"
+                aria-label="Log out"
+                title="Log out"
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -328,6 +342,18 @@ export default function EmployeeLayout({
             href="/employee/workflow"
             active={pathname.startsWith("/employee/workflow")}
           />
+
+          <button
+            type="button"
+            onClick={logout}
+            className="group mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition-all duration-150 hover:bg-red-50 hover:text-red-600"
+          >
+            <LogOut
+              size={17}
+              className="text-slate-400 transition-colors group-hover:text-red-600"
+            />
+            <span className="flex-1 text-left">Log out</span>
+          </button>
         </nav>
       </aside>
 

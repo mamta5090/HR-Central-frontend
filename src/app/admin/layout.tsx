@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { useDashboardSummary } from "@/hooks/useDashboard";
 import {
   LayoutDashboard,
   Users,
@@ -25,7 +26,7 @@ function SidebarItem({
   label,
   href,
   active = false,
-  notification = false,
+  notification,
   isOpen,
   onClick,
 }: {
@@ -33,7 +34,7 @@ function SidebarItem({
   label: string;
   href?: string;
   active?: boolean;
-  notification?: boolean;
+  notification?: number;
   isOpen?: boolean;
   onClick?: () => void;
 }) {
@@ -68,9 +69,9 @@ function SidebarItem({
         <span>{label}</span>
       </div>
 
-      {notification && (
+      {notification !== undefined && notification > 0 && (
         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-semibold text-white">
-          99
+          {notification > 99 ? "99+" : notification}
         </span>
       )}
       {isOpen !== undefined && (
@@ -128,6 +129,7 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const [leaveOpen, setLeaveOpen] = useState(true);
+  const { data: dashboard } = useDashboardSummary();
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -179,7 +181,7 @@ export default function DashboardLayout({
                 {/* Logo Icon */}
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2563EB] shadow-sm">
                   <span className="text-base font-bold text-white">
-                    J
+                    HR
                   </span>
                 </div>
 
@@ -269,6 +271,7 @@ export default function DashboardLayout({
                   icon={<CalendarDays size={17} />}
                   label="Leave"
                   active={pathname.startsWith("/admin/leave-")}
+                  notification={dashboard?.leave.pending}
                   isOpen={leaveOpen}
                   onClick={() => setLeaveOpen((open) => !open)}
                 />
